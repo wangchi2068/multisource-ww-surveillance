@@ -392,6 +392,33 @@ def test_22_ww_only_outage_prediction_invariant_to_masked_y() -> None:
         assert abs(sq4_a - sq4_b) < 1e-4, f"{arm} leaked masked y_true[100:103] into w_idx=103: {sq4_a} vs {sq4_b}"
 
 
+def test_23_bww_online_outage_update_causality() -> None:
+    tri, w = _synthetic_triangle(n=300)
+    # Two freezes separated by > H days so bin residuals matured from freeze 1 enter B_ww before freeze 2
+    arr1 = MOD.apply_reporting_freeze(tri["arrivals"], 160, 14, 0.0)["arrivals"]
+    arr1 = MOD.apply_reporting_freeze(arr1, 220, 14, 0.0)["arrivals"]
+    cum1 = np.cumsum(arr1, axis=1)
+    tri1 = {"arrivals": arr1, "cum": cum1, "y_obs_h": cum1[:, -1], "y_final": tri["y_final"], "dow": tri["dow"]}
+    arr2 = arr1.copy(); arr2[221:, :] *= 3.0
+    cum2 = np.cumsum(arr2, axis=1)
+    tri2 = {"arrivals": arr2, "cum": cum2, "y_obs_h": cum2[:, -1], "y_final": tri["y_final"], "dow": tri["dow"]}
+    r_on = MOD.run_dualbank_suite(tri1, w, use_pure_tail=True, update_bww_online=True)
+    r_on_alt = MOD.run_dualbank_suite(tri2, w, use_pure_tail=True, update_bww_online=True)
+    ao1, ao2 = r_on["arms"]["MS-Conformal"], r_on_alt["arms"]["MS-Conformal"]
+    assert np.allclose(ao1.lo[:221], ao2.lo[:221], equal_nan=True), "Online B_ww update leaked future!"
+    assert np.allclose(ao1.hi[:221], ao2.hi[:221], equal_nan=True), "Online B_ww update leaked future!"
+
+
+def test_24_wild_and_t_cluster_cis() -> None:
+    ep_a = np.array([0.05, 0.04, 0.06, 0.05, 0.03, 0.04, 0.05], dtype=np.float64)
+    ep_b = np.array([0.22, 0.25, 0.19, 0.23, 0.21, 0.20, 0.24], dtype=np.float64)
+    cids = np.arange(7, dtype=np.int64)
+    ci = SB.episode_clustered_bootstrap_diff(ep_a, ep_b, cids)
+    assert ci["n_clusters"] == 7
+    assert ci["t_ci_lo"] < ci["mean"] < ci["t_ci_hi"] < 0.0
+    assert ci["wild_ci_lo"] < ci["mean"] < ci["wild_ci_hi"] < 0.0
+
+
 def run_all() -> None:
     tests = [
         test_01_no_centered_smoother_keys,
@@ -416,6 +443,8 @@ def run_all() -> None:
         test_20_block_bootstrap_gap_aware_no_silent_clamp,
         test_21_episode_clustered_bootstrap,
         test_22_ww_only_outage_prediction_invariant_to_masked_y,
+        test_23_bww_online_outage_update_causality,
+        test_24_wild_and_t_cluster_cis,
     ]
     for idx, fn in enumerate(tests, 1):
         fn()

@@ -2,18 +2,21 @@
 
 Complete proofs of Theorem~\ref{thm:switched-cov} and Propositions~\ref{prop:single-source}--\ref{prop:cusum-lag} appear in Appendix~\ref{S-app:proofs}.
 
-\subsection{Single-Source Withholding Impossibility and Paused-CUSUM Latency}\label{sec:th-withhold}
+\subsection{Two-Point Non-Identifiability vs.\ Conditional Bridge Bounds}\label{sec:th-withhold}
 
-\begin{proposition}[Minimax withholding breakdown vs.\ shrinkage wastewater bridge]\label{prop:single-source}
+\begin{proposition}[Two-point non-identifiability lower bound vs.\ conditional log-linear bridge bound]\label{prop:single-source}
 Consider a complete clinical reporting freeze over report dates $[S, S + L)$ ($r = 0$, $1 \le L < H$) where observed arrivals satisfy $Y_{t,d} = 0$ for all $t + d \in [S, S+L-1]$, and consider any two positive incidence trajectories $S_c^{(1)} = S_{S-1}\exp(g_c^{(1)})$ and $S_c^{(2)} = S_{S-1}\exp(g_c^{(2)})$ ($S_{S-1} > 0$) that agree identically on all prior observations $\{Y_{t,d} : t + d < S\}$. For every $c \in [S, S + L - 1]$, any positive deterministic clinical-only estimator $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d} : t + d \le c\}) > 0$ incurs worst-case log-error
 \[
   \sup_{j \in \{1,2\}} \big|\log(S_c^{(j)} / \hat{S}_c^{\mathrm{clin}})\big| \;\ge\; \frac{1}{2}\big|g_c^{(1)} - g_c^{(2)}\big|.
 \]
-Conversely, suppose $c_{\mathrm{anc}} = S - 1$, $|\Delta w_c| := |w_c - w_{c_{\mathrm{anc}}}| \le 1.2$, and true incidence satisfies $\log S_c - \log S_{c_{\mathrm{anc}}} = \beta^{\star}\ln(10)\,\Delta w_c + e_c$ under exogenous wastewater logs $w_c$. Writing $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$, Eq.~\eqref{eq:ww-bridge} eliminates systematic growth drift up to anchor, elasticity, and $25\%$ level-ridge errors:
+Conversely, suppose $c_{\mathrm{anc}} = S - 1$, $|\Delta w_c| := |w_c - w_{c_{\mathrm{anc}}}| \le 1.2$, true incidence follows the conditional log-linear relationship $\log S_c - \log S_{c_{\mathrm{anc}}} = \beta^{\star}\ln(10)\,\Delta w_c + e_c$, and the level-ridge blend residual satisfies $|\log(\hat{S}_c^{\mathrm{ww}}/\hat{S}_c^{\mathrm{rel}})| \le B_{\mathrm{ridge}}$ where $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$. Then Eq.~\eqref{eq:ww-bridge} satisfies
 \[
-  \big|\log \hat{S}_c^{\mathrm{ww}} - \log S_c\big| \le |e_c| + \big|\log(\hat{S}_{\mathrm{anc}}/S_{S-1})\big| + |\hat{\beta}_c - \beta^\star|\ln(10)|\Delta w_c| + \big|\log(\hat{S}_c^{\mathrm{ww}}/\hat{S}_c^{\mathrm{rel}})\big|.
+  \big|\log \hat{S}_c^{\mathrm{ww}} - \log S_c\big| \le |e_c| + \big|\log(\hat{S}_{\mathrm{anc}}/S_{S-1})\big| + |\hat{\beta}_c - \beta^\star|\ln(10)|\Delta w_c| + B_{\mathrm{ridge}}.
 \]
 \end{proposition}
+\begin{remark}
+Because Proposition~\ref{prop:single-source}'s upper bound relies explicitly on the log-linear coupling assumption (whereas the clinical lower bound is model-free), the result isolates \emph{why} exogenous wastewater is necessary to break clinical blackout non-identifiability, rather than asserting unconditional minimax dominance when wastewater coupling breaks down.
+\end{remark}
 
 \begin{proposition}[Weekend-paused dead-day inflow CUSUM latency ceiling]\label{prop:dead-cusum}
 Let $G_c = \mathbf{1}\{\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}\}$, $d_c = G_c\,\mathbf{1}\{I_c^{\mathrm{in}} < \delta_{\mathrm{tol}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})\}$, and $r_c = (1 - G_c)\,\mathbf{1}\{I_c^{\mathrm{in}} \ge \max(1, \rho_{\mathrm{rec}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}))\}$. Suppose the CUSUM obeys
@@ -32,10 +35,10 @@ firing at $C_c \ge h_{\mathrm{fr}}$ ($0 < \kappa_{\mathrm{fr}} < 1$). Assuming p
 gated active-reporting weekdays from $S$ onward (inclusive of exact integer ratios $h_{\mathrm{fr}}/(1-\kappa_{\mathrm{fr}})$), while $d_c \equiv 0$ on weekends guarantees weekend-pause immunity.
 \end{proposition}
 
-\subsection{Finite-Sample Projected Dual-Bank Switched Coverage Guarantee}\label{sec:th-dual}
+\subsection{Finite-Sample Projected Dual-Bank Switched Accounting Bound}\label{sec:th-dual}
 
 \begin{theorem}[Finite-sample miscoverage bound under projected Dual-Bank ACI]\label{thm:switched-cov}
-Consider the Dual-Bank controller over $c \in [1, T]$ issuing horizon-$H$ intervals $[L_c^{(H)}, U_c^{(H)}]$ from two disjoint projected $\alpha$-space governors initialized with $\alpha_{k,0} \in [\alpha_{\min}, \alpha_{\max}]$: $(\alpha_{0,c}, \eta_0)$ active on healthy indices $\mathcal{T}_0 = \{c : s_c = 0\}$ querying $\mathcal{B}_{\mathrm{cl}}$, and $(\alpha_{1,c}, \eta_1)$ active on outage indices $\mathcal{T}_1 = \{c : s_c \neq 0\}$ querying $\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))$, both clipped to $[\alpha_{\min}, \alpha_{\max}]$. On each settlement event $j \in \{1, \dots, |\mathcal{S}_k|\}$ updating regime $k \in \{0, 1\}$, define projection slack $\xi_{k,j} = \alpha_{k,\mathrm{after}}^{(j)} - \big(\alpha_{k,\mathrm{before}}^{(j)} + \eta_k(\alpha - \mathrm{err}_{t_j}^{(H)})\big)$, and write daily slack $\Xi_{k,c} = \sum_{j \in \mathcal{U}_{k,c}} |\xi_{k,j}|$ over updates occurring on calendar day $c$. If early upper-exceedance triggers on $\mathcal{T}_0$ (firing whenever partial observable sum $p_{t,\ell} = \sum_{u=0}^6 \sum_{d=0}^{\min(u+\ell,H)} Y_{t-u,d} > U_t^{(H)}$ for $\ell \in \{1,\dots,H-1\}$) are enabled only when arrivals are non-negative ($Y_{t,d} \ge 0$, guaranteeing $p_{t,\ell} \le S_t^{(H)}$), and every settled issuance matures within $H$ days, then for each regime $k \in \{0, 1\}$ with $|\mathcal{T}_k| \ge 1$:
+Consider the Dual-Bank controller over $c \in [1, T]$ issuing horizon-$H$ intervals $[L_c^{(H)}, U_c^{(H)}]$ from two disjoint projected $\alpha$-space governors initialized with $\alpha_{k,0} \in [\alpha_{\min}, \alpha_{\max}]$: $(\alpha_{0,c}, \eta_0)$ active on healthy indices $\mathcal{T}_0 = \{c : s_c = 0\}$ querying $\mathcal{B}_{\mathrm{cl}}$, and $(\alpha_{1,c}, \eta_1)$ active on outage indices $\mathcal{T}_1 = \{c : s_c \neq 0\}$ querying $\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))$, both clipped to $[\alpha_{\min}, \alpha_{\max}]$. On each settlement event $j \in \{1, \dots, |\mathcal{S}_k|\}$ updating regime $k \in \{0, 1\}$, define projection slack $\xi_{k,j} = \alpha_{k,\mathrm{after}}^{(j)} - \big(\alpha_{k,\mathrm{before}}^{(j)} + \eta_k(\alpha - \mathrm{err}_{t_j}^{(H)})\big)$, and write daily slack $\Xi_{k,c} = \sum_{j \in \mathcal{U}_{k,c}} |\xi_{k,j}|$ over updates occurring on calendar day $c$. If early upper-exceedance triggers on $\mathcal{T}_0$ (firing whenever partial observable sum $p_{t,\ell} = \sum_{u=0}^6 \sum_{d=0}^{\min(u+\ell,H)} Y_{t-u,d} > U_t^{(H)}$ for $\ell \in \{1,\dots,H-1\}$) are enabled only under explicit non-negative arrivals ($Y_{t,d} \ge 0$), and every settled issuance matures within $H$ days, then for each regime $k \in \{0, 1\}$ with $|\mathcal{T}_k| \ge 1$:
 \begin{equation}
   \left|\frac{1}{|\mathcal{T}_k|} \sum_{c \in \mathcal{T}_k} \big(\mathrm{err}_c^{(H)} - \alpha\big)\right|
   \le \frac{\alpha_{\max} - \alpha_{\min}}{\eta_k |\mathcal{T}_k|}
@@ -45,16 +48,16 @@ Consider the Dual-Bank controller over $c \in [1, T]$ issuing horizon-$H$ interv
 \end{equation}
 and the pooled miscoverage error over $[1, T]$ is at most $\frac{1}{T}\sum_{k=0}^1 \big(\frac{\alpha_{\max}-\alpha_{\min}}{\eta_k} + \min(H, |\mathcal{T}_k|) + \frac{1}{\eta_k}\sum_{c=1}^T \Xi_{k,c}\big)$.
 \end{theorem}
-\begin{remark}
-Unlike classical unclipped ACI bounds~\cite{gibbs2021adaptive} (which require immediate $H=0$ feedback and unbounded $\alpha_t \in [-\eta, 1+\eta]$ returning $\pm\infty$ quantiles), Eq.~\eqref{eq:dual-bound} accounts explicitly for delayed $H$-day maturation, finite clipping $[\alpha_{\min}, \alpha_{\max}]$ via observable daily slack $\Xi_{k,c}$, and regime disjointness (zero $M_T$ penalty because every healthy index settles on $\alpha_{0}$ regardless of subsequent regime at $c = t + H$). Controlling pooled outage error across $\mathcal{T}_1$ guarantees marginal outage calibration across $\bigcup_b \mathcal{B}_{\mathrm{ww}}(b)$ rather than separate bin-conditional guarantees.
+\begin{remark}[Relationship to El Halabi--Brandt~\cite{halabi2026adaptive} and short-horizon numerical tightness]
+In fixed-lag single-stream delayed ACI, El Halabi and Brandt~\cite{halabi2026adaptive} show unclipped updates allow $\alpha_t$ to overshoot $[0, 1]$ by $O(H\eta)$, yielding a miscoverage gap of $\frac{1 + 2(H+1)\eta}{\eta T}$ under boundary saturation ($\Xi_{k,c} \equiv 0$). Theorem~\ref{thm:switched-cov} avoids $O(H\eta)$ overshoot in the numerator by explicitly bounding clipped states within $[\alpha_{\min}, \alpha_{\max}]$ and tracking residual clipping slack $\Xi_{k,c}$ directly, while separating $\mathcal{T}_0$ and $\mathcal{T}_1$ without transition-count $M_T$ penalties. Crucially, however, Eq.~\eqref{eq:dual-bound} is a formal finite-sample accounting identity: over short outage windows ($|\mathcal{T}_1| \le 224$) or persistent collapses where clipping engages, the numerical floor $1 - \alpha - \mathrm{RHS}$ can become loose or vacuous (quantified explicitly in Supplementary Table~\ref{S-tab:s5_thm1_hyper}), so empirical outage calibration is sustained in practice by the horizon-binned bank $\mathcal{B}_{\mathrm{ww}}(\Delta)$ rather than asymptotic $\alpha$-telescoping alone. Note also that pooled control across $\mathcal{T}_1$ does not imply separate bin-conditional guarantees.
 \end{remark}
 
 \subsection{Shrinkage Elasticity Criterion Across Heterogeneous-Lag Pathogens}\label{sec:th-cusum}
 
-\begin{proposition}[MSE dominance of causal shrinkage wastewater bridging]\label{prop:cusum-lag}
-Let true $d$-week clinical log-change $\Delta_d Y = \beta^\star \ln(10)\Delta_d w + \varepsilon$ over outage horizon $d$ satisfy $\mathbb{E}[\Delta_d w] = 0$, $\mathrm{Var}(\ln(10)\Delta_d w) = \sigma_w^2 > 0$, $\mathbb{E}[\varepsilon \mid \Delta_d w] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$, with fixed elasticity estimator $\hat{\beta}$. Conditional on pre-outage healthy anchor accuracy:
+\begin{proposition}[MSE dominance of population ridge shrinkage]\label{prop:cusum-lag}
+Let true $d$-week clinical log-change $\Delta_d Y = \beta^\star \ln(10)\Delta_d w + \varepsilon$ over outage horizon $d$ satisfy $\mathbb{E}[\Delta_d w] = 0$, $\mathrm{Var}(\ln(10)\Delta_d w) = \sigma_w^2 > 0$, $\mathbb{E}[\varepsilon \mid \Delta_d w] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$, with fixed elasticity parameter $\hat{\beta}$. Conditional on pre-outage healthy anchor accuracy:
 \begin{enumerate}[leftmargin=1.4em]
-  \item Fixed unit extrapolation ($\hat{\beta} = 1$) beats flat clinical carry-forward ($\hat{\beta} = 0$) in MSE if and only if $2\beta^\star > 1$, so small-state or trailing-wastewater channels with weak synchronous coupling ($\beta^\star < 1/2$, e.g., pediatric \texttt{RSV} consultations) suffer variance amplification under $\hat{\beta} = 1$.
-  \item With population-scaled ridge shrinkage $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$ ($\lambda > 0$, corresponding to empirical ridge penalty $\lambda_\beta / (n(\ln 10)^2)$ for finite-sample variance reduction over unshrunk OLS), asymptotic out-of-sample MSE dominates flat carry-forward across all $\beta^\star > 0$ and $\lambda > 0$ (since $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$) and strictly reduces outage excess error whenever $\beta^\star \sigma_w^2 > 0$.
+  \item Fixed unit extrapolation ($\hat{\beta} = 1$) beats flat clinical carry-forward ($\hat{\beta} = 0$) in MSE if and only if $2\beta^\star > 1$, so small-state or trailing-wastewater channels with weak synchronous coupling ($\beta^\star < 1/2$, e.g., pediatric \texttt{RSV}) suffer variance amplification under $\hat{\beta} = 1$.
+  \item At the population-scaled ridge limit $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$ ($\lambda > 0$, corresponding to empirical penalty $\lambda_\beta / (n(\ln 10)^2)$), MSE strictly dominates flat carry-forward for all $\beta^\star > 0$ and $\lambda > 0$ (since $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$), whereas finite-sample estimation $\hat{\beta}_c$ over $n \le 150$\,d incurs an additional $O_p(n^{-1})$ variance penalty addressed by $\lambda_\beta > 0$.
 \end{enumerate}
 \end{proposition}

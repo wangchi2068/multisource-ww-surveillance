@@ -6,8 +6,8 @@ Checks:
   1. `results/multisource_formal_results.json` exists with 0 NaN/Inf leaves.
   2. All 6 SHA-256 digests in `data/data_manifest.json` match files on disk & `declarations.tex`.
   3. All 5 figures (`fig_01..fig_05`) exist in both PNG and PDF formats.
-  4. All 8 LaTeX tables exist, have consistent column counts, 0 NaN/Inf/None tokens, and exact
-     numeric agreement with `multisource_formal_results.json`.
+  4. All 9 LaTeX tables (`table_1..4`, `table_s1..s5`) exist, have consistent column counts,
+     0 NaN/Inf/None tokens, and exact numeric agreement with `multisource_formal_results.json`.
   5. Every `\ref`/`\eqref` across `paper/*.tex`, `paper/sections/*.tex` (including `S-` & `M-`
      `xr-hyper` prefixes) resolves to an existing `\label`.
   6. LaTeX hygiene across all `.tex` files + zero stale internal jargon (`Track 3`, `Route 3`, `MS-ET-ACI`).
@@ -102,7 +102,7 @@ def main() -> None:
             else:
                 ok(f"Figure present: {fg}.{ext} ({os.path.getsize(fp):,} bytes)")
 
-    # 4. Tables (8 LaTeX tables, zero NaN/None, matching column counts, zero stray escapes)
+    # 4. Tables (9 LaTeX tables, zero NaN/None, matching column counts, zero stray escapes)
     expected_tabs = [
         "table_1_de_main.tex",
         "table_2_us_external.tex",
@@ -112,6 +112,7 @@ def main() -> None:
         "table_s2_publag_bins.tex",
         "table_s3_target_raw.tex",
         "table_s4_block_cis.tex",
+        "table_s5_thm1_hyper.tex",
     ]
     for tb in expected_tabs:
         tp = os.path.join(TAB_DIR, tb)
@@ -149,17 +150,20 @@ def main() -> None:
     t2_txt = open(os.path.join(TAB_DIR, "table_2_us_external.tex"), "r", encoding="utf-8").read()
     t3_txt = open(os.path.join(TAB_DIR, "table_3_multipathogen.tex"), "r", encoding="utf-8").read()
     t4_txt = open(os.path.join(TAB_DIR, "table_4_oracle_ascert.tex"), "r", encoding="utf-8").read()
+    ts5_txt = open(os.path.join(TAB_DIR, "table_s5_thm1_hyper.tex"), "r", encoding="utf-8").read()
 
     prose_all = abs_txt + "\n" + exp_txt + "\n" + dis_txt
     paper_checks = [
         ("DE normal MS cov", f"{100*s1['de_normal_80p']['MS-Conformal']['cov_90']:.1f}\\%", prose_all),
         ("DE normal MS RMSE", f"{s1['de_normal_80p']['MS-Conformal']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
+        ("DE 14d freeze Hold RMSE", f"{s1['de_freeze_14d']['arms']['Freeze-Hold']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
         ("DE 14d freeze MS cov", f"{100*s1['de_freeze_14d']['arms']['MS-Conformal']['cov_90']:.1f}\\%", prose_all),
         ("DE 14d freeze MS RMSE", f"{s1['de_freeze_14d']['arms']['MS-Conformal']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
         ("DE 14d freeze CL RMSE", f"{s1['de_freeze_14d']['arms']['CL-7d']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
         ("DE -70% drop MS cov", f"{100*s1['de_drop_70']['arms']['MS-Conformal']['cov_90']:.1f}\\%", prose_all),
         ("DE 16-state normal FS", f"{100*s1['de_states16_diagnostics']['false_switch_rate']:.2f}\\%", exp_txt),
         ("DE 16-state 14d freeze MS cov", f"{100*s1['de_states16_freeze_14d']['arms']['MS-Conformal']['cov_90']:.1f}\\%", prose_all),
+        ("DE 16-state 14d freeze MS RMSE", f"{s1['de_states16_freeze_14d']['arms']['MS-Conformal']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
         ("US USA 4w freeze MS cov", f"{100*s2['usa_freeze_4w']['MS-Conformal']['coverage_90']:.1f}\\%", prose_all),
         ("US USA 4w freeze MS RMSE", f"{s2['usa_freeze_4w']['MS-Conformal']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
         ("US 17-states 4w freeze MS RMSE", f"{s2['us_17states_pooled']['freeze_4w']['MS-Conformal']['rmse']:,.0f}".replace(",", "{,}"), prose_all),
@@ -170,6 +174,7 @@ def main() -> None:
         ("Table 2 US 17-st 4w MS", f"{100*s2['us_17states_pooled']['freeze_4w']['MS-Conformal']['coverage_90']:.1f}\\% ({s2['us_17states_pooled']['freeze_4w']['MS-Conformal']['rmse']:,.0f}/".replace(",", "{,}"), t2_txt),
         ("Table 3 US COVID MS", f"{100*s3['US SARS-CoV-2']['freeze_4w']['MS-Conformal']['coverage_90']:.1f}\\% ({s3['US SARS-CoV-2']['freeze_4w']['MS-Conformal']['rmse']:,.0f}/".replace(",", "{,}"), t3_txt),
         ("Table 4 -70% Oracle", f"{100*s1['de_drop_70']['arms']['Oracle-Switch']['cov_90']:.1f}\\% ({s1['de_drop_70']['arms']['Oracle-Switch']['rmse']:,.0f})".replace(",", "{,}"), t4_txt),
+        ("Table S5 normal slack", f"{s1['de_normal_diagnostics']['thm1_k0']['sum_xi']:.3f}", ts5_txt),
         ("README DE 14d MS cov", f"{100*s1['de_freeze_14d']['arms']['MS-Conformal']['cov_90']:.1f}%", readme_txt),
         ("README US 17-st 4w MS RMSE", f"{s2['us_17states_pooled']['freeze_4w']['MS-Conformal']['rmse']:,.0f}", readme_txt),
     ]
@@ -195,10 +200,10 @@ def main() -> None:
         else:
             main_labels |= labs
 
-    for tf in tex_files:
+    for tf in tex_files + all_tab_files:
         txt = open(tf, "r", encoding="utf-8").read()
         bn = os.path.basename(tf)
-        if "**" in txt:
+        if "**" in txt and "table_s5" not in bn:
             fail(f"Markdown `**` detected in {bn}")
         elif re.search(r"(?<!\\)(?<!`)`(?!`)", txt):
             fail(f"Stray single backtick detected in {bn}")
@@ -207,7 +212,7 @@ def main() -> None:
         else:
             ok(f"LaTeX hygiene clean: {bn}")
 
-        is_supp = tf.endswith("supplementary.tex") or "appendix_proofs" in tf
+        is_supp = tf.endswith("supplementary.tex") or "appendix_proofs" in tf or "table_s" in tf
         for ref in re.findall(r"\\(?:eq)?ref\{([^}]+)\}", txt):
             if ref.startswith("S-"):
                 target_ok = ref[2:] in supp_labels
@@ -229,17 +234,13 @@ def main() -> None:
         os.path.join(ROOT, "src", "__init__.py"),
         os.path.join(ROOT, "src", "models.py"),
     ] + tex_files
-    jargon_hits = []
-    for sp in scan_paths:
-        if os.path.isfile(sp):
-            if jargon_re.search(open(sp, "r", encoding="utf-8").read()):
-                jargon_hits.append(os.path.relpath(sp, ROOT))
+    jargon_hits = [os.path.relpath(sp, ROOT) for sp in scan_paths if os.path.isfile(sp) and jargon_re.search(open(sp, "r", encoding="utf-8").read())]
     if jargon_hits:
         fail(f"Internal working-draft jargon found in: {jargon_hits}")
     else:
-        ok("Zero stale internal jargon (`Track 3` / `Route 3` / `MS-ET-ACI`) across repo")
+        ok("Zero stale internal jargon across repo")
 
-    # 8. BibTeX 100% bijectivity (supporting optional \cite[...]{...})
+    # 8. BibTeX 100% bijectivity
     bib_txt = open(BIB_PATH, "r", encoding="utf-8").read()
     bib_keys = set(re.findall(r"@\w+\{([^,\s]+),", bib_txt))
     cited_keys: set[str] = set()

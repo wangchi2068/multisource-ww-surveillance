@@ -577,6 +577,8 @@ def run_dualbank_suite(
     mon_cfg: Optional[MonitorConfig] = None,
     ww_beta: Optional[float] = None,
     monotone_arrivals: bool = True,
+    update_bww_online: bool = True,
+    ww_blend_weight: float = 0.75,
 ) -> Dict[str, object]:
     """
     Run Dual-Bank ``MS-Conformal`` and all 6 causal comparators (``CL-7d``, ``Emp-Roll(365)``,
@@ -630,7 +632,8 @@ def run_dualbank_suite(
         dw = float(np.clip(w1_s[c_now] - w1_s[c_anc], -1.2, 1.2))
         p_rel = float(p_anc) * (10.0 ** (beta_val * dw))
         if np.isfinite(bridge[c_now]) and bridge[c_now] > 0:
-            return 0.75 * p_rel + 0.25 * float(bridge[c_now])
+            w_b = float(np.clip(ww_blend_weight, 0.0, 1.0))
+            return w_b * p_rel + (1.0 - w_b) * float(bridge[c_now])
         return p_rel
 
     arm_names = ("CL-7d", "Emp-Roll(365)", "Freeze-Hold", "WW-Only", "WW-CL", "MS-Conformal", "Oracle-Switch")
@@ -670,6 +673,7 @@ def run_dualbank_suite(
     bank_emproll: List[float] = []
 
     settled_ms = np.zeros(n, dtype=bool)
+    outage_bin_hist = np.full(n, -1, dtype=np.int64)
     healthy_pt_hist = np.full(n, np.nan, dtype=np.float64)
     clean_pre_cusum_hist = np.full(n, np.nan, dtype=np.float64)
 
@@ -739,6 +743,11 @@ def run_dualbank_suite(
 
         # Outage bank settlement for ANY issued t >= cfg.min_c under health.state[t] != 0
         if t >= cfg.min_c and health.state[t] != 0 and (not settled_ms[t]) and np.isfinite(S_obs[t]):
+            if update_bww_online and outage_bin_hist[t] >= 0 and np.isfinite(arms["MS-Conformal"].extra["point_h"][t]):
+                b_t = int(outage_bin_hist[t])
+                bank_ms_ww_bins[b_t].append(abs(float(Y_obs_log[t]) - math.log1p(arms["MS-Conformal"].extra["point_h"][t])))
+                if len(bank_ms_ww_bins[b_t]) > 180:
+                    bank_ms_ww_bins[b_t].pop(0)
             lo_t, hi_t = arms["MS-Conformal"].extra["lo_h"][t], arms["MS-Conformal"].extra["hi_h"][t]
             if np.isfinite(lo_t) and np.isfinite(hi_t):
                 err_ww = 0.0 if (lo_t <= S_obs[t] <= hi_t) else 1.0
@@ -898,8 +907,10 @@ def run_dualbank_suite(
                     anc_c_ms = int(ok_pre[-1])
                     anc_p_ms = float(healthy_pt_hist[anc_c_ms])
             delta_ms = max(1, c - anc_c_ms) if anc_c_ms >= 0 else 5
+            b_ms = _delta_bin(delta_ms)
+            outage_bin_hist[c] = b_ms
             p_ms = _ww_anchor_pred(c, anc_c_ms, anc_p_ms, beta_c) if anc_c_ms >= 0 else bridge[c]
-            q_ms = _clipped_quantile(bank_ms_ww_bins[_delta_bin(delta_ms)], alpha_ms_ww, floor_q=0.08)
+            q_ms = _clipped_quantile(bank_ms_ww_bins[b_ms], alpha_ms_ww, floor_q=0.08)
             a_ms = alpha_ms_ww
         if np.isfinite(p_ms):
             _emit("MS-Conformal", p_ms, q_ms, st_mon, a_ms)
@@ -967,7 +978,7 @@ def run_weekly_multisource_outage_suite(
         w_avail[pub_lag_weeks:] = w_raw[:-pub_lag_weeks]
     w_sm = F.trailing_mean(w_avail, 2)
 
-    agg = {k: {"sq": [], "cov": [], "pb": [], "lre": []} for k in ("CL-Hold", "WW-Only", "MS-Conformal", "Oracle-Switch")}
+    agg = {k: {"sq": [], "cov": [], "pb": [], "pb_log": [], "lre": [], "cid": []} for k in ("CL-Hold", "WW-Only", "MS-Conformal", "Oracle-Switch")}
     betas_used: List[float] = []
     det_hits = 0
     total_eps = 0
@@ -1144,7 +1155,10 @@ def run_weekly_multisource_outage_suite(
                 agg[name]["cov"].append(1.0 if (lo <= yt <= hi) else 0.0)
                 df_95 = yt - hi
                 agg[name]["pb"].append(float(max(0.95 * df_95, -0.05 * df_95)))
+                df_l95 = math.log1p(yt) - math.log1p(max(hi, 0.0))
+                agg[name]["pb_log"].append(float(max(0.95 * df_l95, -0.05 * df_l95)))
                 agg[name]["lre"].append(abs(math.log1p(p) - math.log1p(yt)))
+                agg[name]["cid"].append(int(S))
         if ep_detected:
             det_hits += 1
 
@@ -1162,6 +1176,10 @@ def run_weekly_multisource_outage_suite(
         "mean_beta_hat": float(np.mean(betas_used)) if betas_used else 0.65,
         "detection_rate": float(det_hits / max(total_eps, 1)),
         "n_episodes": int(total_eps),
+    }
+    res["_episode_data"] = {
+        k: {"pb_log": list(v["pb_log"]), "lre": list(v["lre"]), "cid": list(v["cid"])}
+        for k, v in agg.items()
     }
     return res
 

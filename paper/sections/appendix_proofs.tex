@@ -6,18 +6,18 @@
 
 \section{Complete Mathematical Proofs}\label{app:proofs}
 
-\subsection*{Proof of Proposition~\ref{M-prop:single-source} (Minimax Breakdown vs.\ Shrinkage Bridge)}
+\subsection*{Proof of Proposition~\ref{M-prop:single-source} (Two-Point Lower Bound vs.\ Conditional Bridge Bound)}
 \begin{proof}
 Because every observable cell prior to $S$ is identical under trajectories $S_c^{(1)}$ and $S_c^{(2)}$, and every arrival $Y_{t,d}$ with $t + d \in [S, S+L-1]$ equals $0$ deterministically under both trajectories, any measurable positive function $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d}: t+d \le c\})$ evaluates to the exact same output on $[S, S+L-1]$ for both trajectories. Applying the triangle inequality to $\log S_c^{(1)} - \log S_c^{(2)} = g_c^{(1)} - g_c^{(2)}$ gives
 \[
   \max_{j \in \{1,2\}} \big|\log(S_c^{(j)} / \hat{S}_c^{\mathrm{clin}})\big| \;\ge\; \frac{1}{2}\Big(\big|\log(S_c^{(1)} / \hat{S}_c^{\mathrm{clin}})\big| + \big|\log(S_c^{(2)} / \hat{S}_c^{\mathrm{clin}})\big|\Big) \;\ge\; \frac{1}{2}\big|g_c^{(1)} - g_c^{(2)}\big|.
 \]
-For the multi-source bridge under $c_{\mathrm{anc}} = S - 1$ and $|\Delta w_c| \le 1.2$, we have $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$ and $S_c = S_{S-1}\exp(\beta^\star\ln(10)\Delta w_c + e_c)$. By the triangle inequality,
-\[
+For the conditional bridge bound under $c_{\mathrm{anc}} = S - 1$, $|\Delta w_c| \le 1.2$, and $|\log(\hat{S}_c^{\mathrm{ww}} / \hat{S}_c^{\mathrm{rel}})| \le B_{\mathrm{ridge}}$, we have $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$ and $S_c = S_{S-1}\exp(\beta^\star\ln(10)\Delta w_c + e_c)$. By the triangle inequality,
+\begin{align*}
   \big|\log \hat{S}_c^{\mathrm{ww}} - \log S_c\big|
-  \le \big|\log(\hat{S}_c^{\mathrm{ww}} / \hat{S}_c^{\mathrm{rel}})\big| + \big|\log \hat{S}_c^{\mathrm{rel}} - \log S_c\big|,
-\]
-and expanding $\log \hat{S}_c^{\mathrm{rel}} - \log S_c = \log(\hat{S}_{\mathrm{anc}}/S_{S-1}) + (\hat{\beta}_c - \beta^\star)\ln(10)\Delta w_c - e_c$ yields the stated bound.
+  &\le \big|\log(\hat{S}_c^{\mathrm{ww}} / \hat{S}_c^{\mathrm{rel}})\big| + \big|\log \hat{S}_c^{\mathrm{rel}} - \log S_c\big| \\
+  &\le B_{\mathrm{ridge}} + \big|\log(\hat{S}_{\mathrm{anc}}/S_{S-1})\big| + |\hat{\beta}_c - \beta^\star|\ln(10)|\Delta w_c| + |e_c|.
+\end{align*}
 \end{proof}
 
 \subsection*{Proof of Proposition~\ref{M-prop:dead-cusum} (Weekend-Paused Dead-Day CUSUM Ceiling)}
@@ -36,9 +36,9 @@ Order the settled issuances $\mathcal{S}_k$ sequentially by update event $j = 1,
 Summing over $j = 1, \dots, |\mathcal{S}_k|$ telescopes the state transitions completely into $\alpha_{k,0} - \alpha_{k,|\mathcal{S}_k|}$, which has magnitude at most $\alpha_{\max} - \alpha_{\min}$ since $\alpha_{k,0}$ and all clipped states lie in $[\alpha_{\min}, \alpha_{\max}]$, while $\sum_{j=1}^{|\mathcal{S}_k|} |\xi_{k,j}| \le \sum_{c=1}^T \Xi_{k,c}$. Adding at most $\min(H, |\mathcal{T}_k|)$ unsettled indices in $\mathcal{U}_k$ and dividing by $|\mathcal{T}_k|$ gives Eq.~\eqref{M-eq:dual-bound}. Summing $|\sum_{c \in \mathcal{T}_k}(\mathrm{err}_c^{(H)} - \alpha)|$ over $k \in \{0, 1\}$ and dividing by $T = |\mathcal{T}_0| + |\mathcal{T}_1|$ yields the pooled bound.
 \end{proof}
 
-\subsection*{Proof of Proposition~\ref{M-prop:cusum-lag} (Shrinkage Elasticity Bridge MSE)}
+\subsection*{Proof of Proposition~\ref{M-prop:cusum-lag} (Population Shrinkage Bridge MSE)}
 \begin{proof}
-Write $\Delta_d Y = \beta^\star Z + \varepsilon$ where $Z = \ln(10)\Delta_d w$, $\mathbb{E}[Z] = 0$, $\mathrm{Var}(Z) = \sigma_w^2$, $\mathbb{E}[\varepsilon \mid Z] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$. Under a fixed elasticity $\hat{\beta}$, prediction MSE against $\Delta_d Y$ equals $\mathbb{E}[(\hat{\beta} Z - \beta^\star Z - \varepsilon)^2] = (\hat{\beta} - \beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Flat clinical holding ($\hat{\beta} = 0$) incurs MSE $(\beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Subtracting yields $\mathrm{MSE}(0) - \mathrm{MSE}(\hat{\beta}) = \hat{\beta}(2\beta^\star - \hat{\beta})\sigma_w^2$. Setting $\hat{\beta} = 1$ gives dominance iff $2\beta^\star > 1$. Setting the ridge-shrunk slope $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda} > 0$ reduces $2\beta^\star > \hat{\beta}_\lambda$ directly to $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$, which holds strictly for all $\lambda > 0$ and $\beta^\star > 0$ with positive MSE reduction $(\beta^\star)^2 \sigma_w^2 \frac{\sigma_w^2(\sigma_w^2 + 2\lambda)}{(\sigma_w^2 + \lambda)^2} > 0$.
+Write $\Delta_d Y = \beta^\star Z + \varepsilon$ where $Z = \ln(10)\Delta_d w$, $\mathbb{E}[Z] = 0$, $\mathrm{Var}(Z) = \sigma_w^2$, $\mathbb{E}[\varepsilon \mid Z] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$. Under a fixed elasticity $\hat{\beta}$, prediction MSE against $\Delta_d Y$ equals $\mathbb{E}[(\hat{\beta} Z - \beta^\star Z - \varepsilon)^2] = (\hat{\beta} - \beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Flat clinical holding ($\hat{\beta} = 0$) incurs MSE $(\beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Subtracting yields $\mathrm{MSE}(0) - \mathrm{MSE}(\hat{\beta}) = \hat{\beta}(2\beta^\star - \hat{\beta})\sigma_w^2$. Setting $\hat{\beta} = 1$ gives dominance iff $2\beta^\star > 1$. Setting the population ridge limit $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda} > 0$ reduces $2\beta^\star > \hat{\beta}_\lambda$ directly to $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$, which holds strictly for all $\lambda > 0$ and $\beta^\star > 0$ with positive MSE reduction $(\beta^\star)^2 \sigma_w^2 \frac{\sigma_w^2(\sigma_w^2 + 2\lambda)}{(\sigma_w^2 + \lambda)^2} > 0$; in finite samples of length $n$, replacing $\hat{\beta}_\lambda$ by empirical $\hat{\beta}_c$ adds an $O_p(n^{-1})\sigma_w^2$ estimation-variance term damped by larger $\lambda_\beta$.
 \end{proof}
 
 \FloatBarrier
@@ -48,3 +48,4 @@ Write $\Delta_d Y = \beta^\star Z + \varepsilon$ where $Z = \ln(10)\Delta_d w$, 
 \input{tables/table_s2_publag_bins}
 \input{tables/table_s3_target_raw}
 \input{tables/table_s4_block_cis}
+\input{tables/table_s5_thm1_hyper}

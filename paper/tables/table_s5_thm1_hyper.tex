@@ -1,0 +1,29 @@
+\begin{table}[!tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{\textbf{Top:} Exact Theorem~\ref{M-thm:switched-cov} numerical horizon bounds vs.\ empirical coverage across DE regimes ($|\mathcal{T}_k|$, clipping slack $\sum \Xi_{k,c}$, and numerical floor $\max(0, 1-\alpha-\text{RHS})$). \textbf{Bottom:} Pre-specified hyperparameter and online $\mathcal{B}_{\mathrm{ww}}$ update sensitivity on National DE Normal and $14$\,d Freeze.}
+\label{tab:s5_thm1_hyper}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Theorem 1 Diagnostic Regime & $|\mathcal{T}_k|$ & $\sum \Xi_{k,c}$ & Init+Delay RHS & Slack RHS & Num.\ Floor & Empirical Cov. \\
+\midrule
+DE Normal ($k=0$, $n=901$) & 901 & 0.171 & 0.042 & 0.006 & 85.2\% & 90.0\% \\
+DE 14d Freeze ($k=1$ per-ep.) & 12 & 0.004 & 2.375 & 0.011 & 0.0\% & 86.4\% \\
+DE 14d Freeze ($k=1$ pooled) & 119 & 0.040 & 0.315 & 0.011 & 57.4\% & 86.4\% \\
+DE $-50\%$ Drop ($k=1$ pooled) & 50 & 0.968 & 0.750 & 0.645 & 0.0\% & 13.4\% \\
+DE $-70\%$ Drop ($k=1$ pooled) & 192 & 3.182 & 0.195 & 0.552 & 15.2\% & 67.0\% \\
+\midrule
+\textbf{Hyperparameter Setting} & Normal Cov. & Normal RMSE & False Switch & 14d Frz Cov. & 14d Frz RMSE & 14d Det.\ Rate \\
+\midrule
+Default ($h_{\mathrm{fr}}=1.60,\,\eta=0.03,\,\omega=0.75$, online) & 89.7\% & 658 & 0.00\% & 86.4\% & 1{,}992 & 100\% \\
+$h_{\mathrm{fr}}=1.25$ & 89.2\% & 695 & 1.00\% & 97.1\% & 1{,}576 & 100\% \\
+$h_{\mathrm{fr}}=1.95$ & 89.7\% & 658 & 0.00\% & 86.4\% & 1{,}992 & 100\% \\
+$\eta=0.015$ & 91.3\% & 658 & 0.00\% & 86.4\% & 1{,}992 & 100\% \\
+$\eta=0.060$ & 87.3\% & 658 & 0.00\% & 87.9\% & 1{,}992 & 100\% \\
+$\omega=0.50$ & 89.7\% & 658 & 0.00\% & 83.6\% & 2{,}207 & 100\% \\
+$\omega=1.00$ (pure rel.) & 89.7\% & 658 & 0.00\% & 77.9\% & 2{,}095 & 100\% \\
+Online $\mathcal{B}_{\mathrm{ww}}$ = False & 89.7\% & 658 & 0.00\% & 86.4\% & 1{,}992 & 100\% \\
+\bottomrule
+\end{tabular}}
+\end{table}

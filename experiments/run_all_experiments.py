@@ -2,20 +2,21 @@
 """
 Formal 4-suite experiment & artifact generator for `multisource-ww-surveillance`:
   Suite 1: Germany National DE & All 16 Bundesländer COVID-19 Hospitalizations + AMELAG Wastewater
-           (Normal 2022-24, Winter waves, Real Holidays, r=0 5/7/14d & r=0.15 7d freezes,
-            -30%/-50%/-70% ascertainment drops; scored on both S^(21) and NaN-free 80+d finalized truth;
-            all 7 arms with circular 28d/84d block bootstrap & episode-clustered CIs).
-  Suite 2: External United States Replication (CDC NWSS + CDC NHSN, USA National + 17 States, 257 weeks,
-           strict 1-week NWSS publication lag & causal weekly clinical monitor + Oracle-Switch).
+           (Unified common-validity mask on continuous panels; component decomposition CL-7d ->
+            Freeze-Hold -> MS-Conformal -> Oracle-Switch; r=0 5/7/14d & r=0.15 7d freezes;
+            -30%/-50%/-70% ascertainment step-drops; circular 28d/84d & small-cluster t/wild CIs).
+  Suite 2: External Synthetic-Mask US Weekly Bridging Evaluation (CDC NWSS + NHSN, USA National +
+           17 States, 257 weeks, 1w NWSS lag, causal weekly monitor, sample-size & cluster-t/wild CIs).
   Suite 3: Multi-Pathogen Cross-Correlation & Causal 4-Week Freeze Bridging
            (DE SARS-CoV-2, DE Influenza A+B, DE RSV A/B, US SARS-CoV-2) with shrinkage elasticity beta_hat.
-  Suite 4: Sensitivity & Theoretical Diagnostics (`pub_lag` sweep, 5-bin B_ww(Delta) deployed formula check,
-           and unclipped raw signed-increment 16-state RKI check retaining all negative revisions).
+  Suite 4: Sensitivity, Theorem 1 Numerical Bounds & Diagnostics (`pub_lag` sweep, 5-bin B_ww(Delta),
+           unclipped raw signed-increment 16-state RKI check retaining all 2,761 negative cells,
+           Theorem 1 per-regime slack sum Xi & numerical floors, and hyperparameter sensitivity).
 
 Generates:
   - `results/multisource_formal_results.json` (zero NaN/Inf)
   - 5 PNG+PDF figures (`paper/figures/fig_01..05`)
-  - 8 LaTeX tables (`paper/tables/table_1..4`, `table_s1..s4`)
+  - 9 LaTeX tables (`paper/tables/table_1..4`, `table_s1..s5`)
 """
 from __future__ import annotations
 
@@ -52,15 +53,23 @@ def _pinball_arr(y: np.ndarray, q: np.ndarray, level: float) -> np.ndarray:
 
 
 def _score_mask_from_res(res_list: List[dict], mask_list: List[np.ndarray], target_key: str = "S_true") -> dict:
-    """Aggregate exact metrics & gap-aware circular block CIs across N=1 (DE) or N=16 (States)."""
+    """Aggregate metrics & circular block CIs on the unified common-validity mask across all 7 arms."""
+    common_masks = []
+    for r, mk in zip(res_list, mask_list):
+        yt = r["targets"][target_key]
+        ok = mk & np.isfinite(yt)
+        for arm in ARMS_ORDER:
+            ao = r["arms"][arm]
+            ok = ok & np.isfinite(ao.point) & np.isfinite(ao.lo) & np.isfinite(ao.hi)
+        common_masks.append(ok)
+
     out = {}
     for arm in ARMS_ORDER:
         y_all, p_all, l_all, h_all = [], [], [], []
         pb_t_rows, lre_t_rows = [], []
-        for r, mk in zip(res_list, mask_list):
+        for r, ok in zip(res_list, common_masks):
             yt = r["targets"][target_key]
             ao = r["arms"][arm]
-            ok = mk & np.isfinite(yt) & np.isfinite(ao.point) & np.isfinite(ao.hi) & np.isfinite(ao.lo)
             y_all.append(yt[ok]); p_all.append(ao.point[ok]); l_all.append(ao.lo[ok]); h_all.append(ao.hi[ok])
             pb_v = np.full(yt.shape, np.nan)
             le_v = np.full(yt.shape, np.nan)
@@ -97,24 +106,46 @@ def _score_mask_from_res(res_list: List[dict], mask_list: List[np.ndarray], targ
     return out
 
 
-def _normal_monitor_diagnostics(res_list: List[dict], mask_list: List[np.ndarray]) -> dict:
-    tot_d = st1_d = st2_d = 0
-    slack_sum = 0.0
-    n_sc = 0
+def _thm1_bound_summary(n_tk: int, sum_xi: float, gamma: float = 0.03, H: int = 21, alpha: float = 0.10) -> dict:
+    if n_tk <= 0:
+        return {"n_Tk": 0, "sum_xi": 0.0, "bound_rhs": 1.0, "num_cov_floor": 0.0}
+    term_init = (0.50 - 0.005) / (gamma * n_tk)
+    term_delay = min(H, n_tk) / n_tk
+    term_slack = sum_xi / (gamma * n_tk)
+    rhs = term_init + term_delay + term_slack
+    return {
+        "n_Tk": int(n_tk),
+        "sum_xi": float(sum_xi),
+        "term_init": float(term_init),
+        "term_delay": float(term_delay),
+        "term_slack": float(term_slack),
+        "bound_rhs": float(rhs),
+        "num_cov_floor": float(max(0.0, 1.0 - alpha - rhs)),
+    }
+
+
+def _normal_monitor_diagnostics(res_list: List[dict], mask_list: List[np.ndarray], H: int = 21, gamma: float = 0.03) -> dict:
+    tot_d = st1_d = st2_d = n_t0 = n_t1 = 0
+    slack_cl = slack_ww = 0.0
     for r, mk in zip(res_list, mask_list):
         st = r["health"].state[mk]
         tot_d += int(st.size)
         st1_d += int(np.sum(st == 1))
         st2_d += int(np.sum(st == 2))
-        slk = r["arms"]["MS-Conformal"].extra["clip_slack"][mk]
-        slack_sum += float(np.sum(slk))
-        n_sc += int(slk.size)
+        n_t0 += int(np.sum(st == 0))
+        n_t1 += int(np.sum(st != 0))
+        # Settlement slacks accrued across all days on this trajectory segment
+        ex = r["arms"]["MS-Conformal"].extra
+        slack_cl += float(np.sum(ex["clip_slack_cl"][mk]))
+        slack_ww += float(np.sum(ex["clip_slack_ww"][mk]))
     return {
         "n_days": int(tot_d),
         "false_switch_rate": float((st1_d + st2_d) / max(tot_d, 1)),
         "false_st1_rate": float(st1_d / max(tot_d, 1)),
         "false_st2_rate": float(st2_d / max(tot_d, 1)),
-        "mean_clip_slack": float(slack_sum / max(n_sc, 1)),
+        "mean_clip_slack": float((slack_cl + slack_ww) / max(tot_d, 1)),
+        "thm1_k0": _thm1_bound_summary(n_t0, slack_cl, gamma=gamma, H=H),
+        "thm1_k1": _thm1_bound_summary(n_t1, slack_ww, gamma=gamma, H=H),
     }
 
 
@@ -130,31 +161,45 @@ def _eval_episode_set(
     freeze_len: int = 14,
     use_pure_tail: bool = True,
     mon_cfg: MOD.MonitorConfig | None = None,
+    gamma: float = 0.03,
+    ww_blend_weight: float = 0.75,
+    update_bww_online: bool = True,
 ) -> dict:
-    """Run multi-start freeze or ascertainment episodes with clean transition accounting & clustered CIs."""
+    """Run multi-start freeze or ascertainment episodes with clean transition accounting & small-cluster CIs."""
     agg = {arm: {"y": [], "p": [], "lo": [], "hi": [], "pb_row": [], "lre_row": [], "cid": []} for arm in ARMS_ORDER}
     det_lags: List[int] = []
     rho_ests: List[float] = []
     n_pre_alarmed = 0
     n_st1_eps = 0
     n_st2_eps = 0
+    ep_nt1, ep_xi1 = [], []
     oracle_state_code = 1 if shock_kind == "freeze" else 2
 
     for S in starts:
         ora_mask = np.zeros(dow.size, dtype=np.int64)
-        ora_mask[win_fn(S)] = oracle_state_code
+        win_sl = win_fn(S)
+        ora_mask[win_sl] = oracle_state_code
         for arr, yfin, wlog in zip(arr_list, yfin_list, ww_list):
             arr_s, eval_sl = shock_fn(arr, S)
             cum_s = np.cumsum(arr_s, axis=1)
             tri_s = {"arrivals": arr_s, "cum": cum_s, "y_obs_h": cum_s[:, -1].copy(), "y_final": yfin, "dow": dow}
-            r = MOD.run_dualbank_suite(tri_s, wlog, use_pure_tail=use_pure_tail, oracle_mask=ora_mask, mon_cfg=mon_cfg)
+            r = MOD.run_dualbank_suite(
+                tri_s, wlog, use_pure_tail=use_pure_tail, oracle_mask=ora_mask,
+                mon_cfg=mon_cfg, gamma=gamma, ww_blend_weight=ww_blend_weight,
+                update_bww_online=update_bww_online,
+            )
 
             if r["health"].state[S - 1] != 0:
                 n_pre_alarmed += 1
 
+            # Per-episode Theorem 1 k=1 accounting over the outage window & its +21d maturation tail
+            st_win = r["health"].state[win_sl]
+            ep_nt1.append(int(np.sum(st_win != 0)))
+            end_mat = min(dow.size, win_sl.stop + 22)
+            ep_xi1.append(float(np.sum(r["arms"]["MS-Conformal"].extra["clip_slack_ww"][win_sl.start : end_mat])))
+
             if shock_kind == "freeze":
                 mon_win = r["health"].state[S : S + freeze_len]
-                # Require new state=1 transition inside freeze window (or active state=1 if already fresh)
                 hits_st1 = np.where(mon_win == 1)[0]
                 if r["health"].state[S - 1] == 0 and hits_st1.size > 0:
                     det_lags.append(int(hits_st1[0]))
@@ -177,12 +222,15 @@ def _eval_episode_set(
                 rho_ests.append(float(np.median(rho_f)))
 
             yt = r["targets"]["S_true"][eval_sl] if use_pure_tail else r["targets"]["S_obs_h"][eval_sl]
+            ok_c = np.isfinite(yt)
             for arm in ARMS_ORDER:
                 ao = r["arms"][arm]
-                p, lo, hi = ao.point[eval_sl], ao.lo[eval_sl], ao.hi[eval_sl]
-                ok = np.isfinite(yt) & np.isfinite(p) & np.isfinite(lo) & np.isfinite(hi)
-                if ok.any():
-                    yv, pv, lov, hiv = yt[ok], p[ok], lo[ok], hi[ok]
+                ok_c = ok_c & np.isfinite(ao.point[eval_sl]) & np.isfinite(ao.lo[eval_sl]) & np.isfinite(ao.hi[eval_sl])
+            if ok_c.any():
+                yv = yt[ok_c]
+                for arm in ARMS_ORDER:
+                    ao = r["arms"][arm]
+                    pv, lov, hiv = ao.point[eval_sl][ok_c], ao.lo[eval_sl][ok_c], ao.hi[eval_sl][ok_c]
                     agg[arm]["y"].append(yv); agg[arm]["p"].append(pv); agg[arm]["lo"].append(lov); agg[arm]["hi"].append(hiv)
                     agg[arm]["pb_row"].append(_pinball_arr(np.log1p(yv), np.log1p(hiv), 0.95))
                     agg[arm]["lre_row"].append(np.abs(np.log1p(pv) - np.log1p(yv)))
@@ -219,6 +267,8 @@ def _eval_episode_set(
         del arms_out[arm]["_cid"]
 
     n_tot_eps = max(len(starts) * len(arr_list), 1)
+    mean_nt1 = int(round(float(np.mean(ep_nt1)))) if ep_nt1 else 0
+    mean_xi1 = float(np.mean(ep_xi1)) if ep_xi1 else 0.0
     return {
         "n_episodes": int(len(starts) * len(arr_list)),
         "n_clusters": int(len(starts)),
@@ -228,6 +278,8 @@ def _eval_episode_set(
         "detection_rate": float(len(det_lags) / n_tot_eps),
         "median_detect_lag_days": float(np.median(det_lags)) if det_lags else -1.0,
         "median_rho_hat": float(np.median(rho_ests)) if rho_ests else 1.0,
+        "thm1_k1_per_episode": _thm1_bound_summary(mean_nt1, mean_xi1, gamma=gamma, H=21),
+        "thm1_k1_pooled": _thm1_bound_summary(int(sum(ep_nt1)), float(sum(ep_xi1)), gamma=gamma, H=21),
         "arms": arms_out,
         "clustered_cis": paired_cis,
     }
@@ -250,7 +302,6 @@ def run_suite1_germany() -> dict:
     r_de_80p = MOD.run_dualbank_suite(tri_de, w_nat, use_pure_tail=True)
     r_de_s21 = MOD.run_dualbank_suite(tri_de, w_nat, use_pure_tail=False)
 
-    # Consistent MonitorConfig (dead_gate=8.0) across ALL 16-state runs
     st_mon = MOD.MonitorConfig(dead_gate=8.0)
     m_16_base = np.asarray([(str(d) >= "2022-09-15") and (str(d) <= "2024-10-01") for d in dates], dtype=bool)
     m_16_win = m_16_base & np.asarray([((str(d)[5:] >= "10-15") or (str(d)[5:] <= "03-15")) for d in dates], dtype=bool)
@@ -270,7 +321,6 @@ def run_suite1_germany() -> dict:
         m16_all_l.append(m_ok)
         m16_win_l.append(m_ok & m_16_win)
 
-    # 10 start dates spanning 2022-05-31 .. 2024-03-01
     starts_de = [420, 490, 560, 630, 700, 770, 840, 910, 980, 1060]
     de_fr5 = _eval_episode_set([tri_de["arrivals"]], dow, [tri_de["y_final"]], [w_nat], starts_de,
                                lambda a, S: (MOD.apply_reporting_freeze(a, S, 5, 0.0)["arrivals"], slice(S + 1, S + 6)),
@@ -285,7 +335,6 @@ def run_suite1_germany() -> dict:
                                     lambda a, S: (MOD.apply_reporting_freeze(a, S, 7, 0.15)["arrivals"], slice(S + 1, S + 8)),
                                     lambda S: slice(S, S + 7), shock_kind="freeze", freeze_len=7, use_pure_tail=True)
 
-    # 8 start dates spanning 2022-08-19 .. 2024-02-20
     starts_asc = [500, 580, 660, 740, 820, 900, 980, 1050]
     de_drop30 = _eval_episode_set([tri_de["arrivals"]], dow, [tri_de["y_final"]], [w_nat], starts_asc,
                                   lambda a, S: (MOD.apply_ascertainment_drop(a, S, 0.70)["arrivals"], slice(S + 14, S + 42)),
@@ -331,6 +380,26 @@ def run_suite1_germany() -> dict:
     }
 
 
+def _weekly_cluster_cis(ep_list: List[dict]) -> dict:
+    """Compute cluster-t and Rademacher wild-cluster CIs from weekly `_episode_data` blocks."""
+    pairs = {}
+    ms_pb = np.concatenate([np.asarray(ep["MS-Conformal"]["pb_log"], dtype=np.float64) for ep in ep_list])
+    ms_le = np.concatenate([np.asarray(ep["MS-Conformal"]["lre"], dtype=np.float64) for ep in ep_list])
+    cids = np.concatenate([np.asarray(ep["MS-Conformal"]["cid"], dtype=np.int64) for ep in ep_list])
+    for cmp_arm in ("CL-Hold", "WW-Only"):
+        ref_pb = np.concatenate([np.asarray(ep[cmp_arm]["pb_log"], dtype=np.float64) for ep in ep_list])
+        ref_le = np.concatenate([np.asarray(ep[cmp_arm]["lre"], dtype=np.float64) for ep in ep_list])
+        pairs[f"ms_vs_{cmp_arm}"] = {
+            "pb95_clustered": SB.episode_clustered_bootstrap_diff(ms_pb, ref_pb, cids),
+            "lre_clustered": SB.episode_clustered_bootstrap_diff(ms_le, ref_le, cids),
+        }
+    return pairs
+
+
+def _strip_ep_data(res: dict) -> dict:
+    return {k: v for k, v in res.items() if k != "_episode_data"}
+
+
 def run_suite2_us_external() -> dict:
     us = DL.load_us_cdc_archive()
     jurs = us["jurisdictions"].astype(str).tolist()
@@ -338,9 +407,19 @@ def run_suite2_us_external() -> dict:
     ww = us["ww_log10"]
     starts_us = [75, 100, 125, 150, 175, 200, 225]
 
-    usa_fr2 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=2, mode="freeze", pub_lag_weeks=1)
-    usa_fr4 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=4, mode="freeze", pub_lag_weeks=1)
-    usa_d50 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=4, mode="drop50", pub_lag_weeks=1)
+    missing_summary = {
+        j: {"c19_nan": int(np.sum(~np.isfinite(c19[i]))), "ww_nan": int(np.sum(~np.isfinite(ww[i])))}
+        for i, j in enumerate(jurs)
+        if np.any(~np.isfinite(c19[i])) or np.any(~np.isfinite(ww[i]))
+    }
+
+    r_usa_fr2 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=2, mode="freeze", pub_lag_weeks=1)
+    r_usa_fr4 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=4, mode="freeze", pub_lag_weeks=1)
+    r_usa_d50 = MOD.run_weekly_multisource_outage_suite(c19[0], ww[0], starts_us, outage_len_weeks=4, mode="drop50", pub_lag_weeks=1)
+
+    usa_fr2 = _strip_ep_data(r_usa_fr2); usa_fr2["clustered_cis"] = _weekly_cluster_cis([r_usa_fr2["_episode_data"]])
+    usa_fr4 = _strip_ep_data(r_usa_fr4); usa_fr4["clustered_cis"] = _weekly_cluster_cis([r_usa_fr4["_episode_data"]])
+    usa_d50 = _strip_ep_data(r_usa_d50); usa_d50["clustered_cis"] = _weekly_cluster_cis([r_usa_d50["_episode_data"]])
 
     st_agg = {
         L: {arm: {"sq": [], "cov": [], "pb": [], "lre": [], "n": 0} for arm in ("CL-Hold", "WW-Only", "MS-Conformal", "Oracle-Switch")}
@@ -348,6 +427,7 @@ def run_suite2_us_external() -> dict:
     }
     st_betas = {2: [], 4: []}
     st_dets = {2: [], 4: []}
+    st_eps = {2: [], 4: []}
     for ji in range(1, len(jurs)):
         for L in (2, 4):
             res_j = MOD.run_weekly_multisource_outage_suite(c19[ji], ww[ji], starts_us, outage_len_weeks=L, mode="freeze", pub_lag_weeks=1)
@@ -355,6 +435,7 @@ def run_suite2_us_external() -> dict:
             if meta["n_episodes"] > 0:
                 st_betas[L].append(meta["mean_beta_hat"])
                 st_dets[L].append(meta["detection_rate"])
+                st_eps[L].append(res_j["_episode_data"])
             for arm in ("CL-Hold", "WW-Only", "MS-Conformal", "Oracle-Switch"):
                 d = res_j[arm]
                 if d["n"] > 0:
@@ -379,6 +460,7 @@ def run_suite2_us_external() -> dict:
             "mean_beta_hat": float(np.mean(st_betas[L])) if st_betas[L] else 0.65,
             "detection_rate": float(np.mean(st_dets[L])) if st_dets[L] else 0.0,
         }
+        blk["clustered_cis"] = _weekly_cluster_cis(st_eps[L])
         states_pooled[f"freeze_{L}w"] = blk
 
     return {
@@ -386,6 +468,7 @@ def run_suite2_us_external() -> dict:
         "n_weeks": int(len(us["weeks"])),
         "span": f"{us['weeks'][0]}..{us['weeks'][-1]}",
         "pub_lag_weeks": 1,
+        "missing_counts": missing_summary,
         "usa_freeze_2w": usa_fr2,
         "usa_freeze_4w": usa_fr4,
         "usa_drop_50": usa_d50,
@@ -394,7 +477,7 @@ def run_suite2_us_external() -> dict:
 
 
 def run_suite3_multipathogen() -> dict:
-    """Strictly causal cross-pathogen lead-lag correlation & 4-week outage bridging evaluation."""
+    """Strictly causal cross-pathogen lead-lag correlation & 4-week freeze bridging evaluation."""
     mp = DL.build_multipathogen_panel()
     us = DL.load_us_cdc_archive()
     out = {}
@@ -429,11 +512,10 @@ def run_suite3_multipathogen() -> dict:
             m = np.isfinite(x) & np.isfinite(y)
             xcorr[f"lag_{L:+d}w"] = float(np.corrcoef(x[m], y[m])[0, 1]) if int(m.sum()) >= 10 else 0.0
 
-        # Non-overlapping 4-week freeze test starts strictly past 62-week burn-in
         n_w = len(cl_raw)
         step = max(8, (n_w - 70) // 6)
         starts_p = list(range(62, n_w - 5, step))
-        fr4 = MOD.run_weekly_multisource_outage_suite(cl_raw, ww_log, starts_p, outage_len_weeks=4, mode="freeze", pub_lag_weeks=1)
+        fr4 = _strip_ep_data(MOD.run_weekly_multisource_outage_suite(cl_raw, ww_log, starts_p, outage_len_weeks=4, mode="freeze", pub_lag_weeks=1))
         out[pname] = {
             "span": f"{wks[0]}..{wks[-1]}",
             "n_weeks": int(n_w),
@@ -449,8 +531,11 @@ def run_suite4_ablation_and_sensitivity() -> dict:
     ww_nat = DL.load_amelag()
     dates = tri_de["dates"]
     starts_de = [420, 490, 560, 630, 700, 770, 840, 910, 980, 1060]
+    m_base = np.asarray([(str(d) >= "2022-04-15") and (str(d) <= "2024-10-01") for d in dates], dtype=bool)
 
     # 1. AMELAG publication-lag sensitivity (0..14d) on DE 14d freeze
+    al_def = DL.align_ww_to_clinical(ww_nat["SARS-CoV-2"]["dates"], ww_nat["SARS-CoV-2"]["viruslast"], dates, 7)
+    w_def = F.log10_load(al_def["ww_asof_value"])
     pub_lag_sens = {}
     for pl in (0, 4, 7, 10, 14):
         al = DL.align_ww_to_clinical(ww_nat["SARS-CoV-2"]["dates"], ww_nat["SARS-CoV-2"]["viruslast"], dates, pl)
@@ -460,7 +545,7 @@ def run_suite4_ablation_and_sensitivity() -> dict:
                                  lambda S: slice(S, S + 14), shock_kind="freeze", freeze_len=14, use_pure_tail=True)
         pub_lag_sens[f"lag_{pl}d"] = fr14["arms"]["MS-Conformal"]
 
-    # 2. TRUE unclipped raw signed-increment DE 16-state check (consistent dead_gate=8.0)
+    # 2. TRUE unclipped raw signed-increment DE 16-state check (consistent dead_gate=8.0, monotone_arrivals=False)
     de16_raw = DL.load_de_16state_archive(raw_clinical=True)
     min_raw_arr = float(np.nanmin(de16_raw["arrivals"]))
     n_neg_cells = int(np.sum(de16_raw["arrivals"][np.isfinite(de16_raw["arrivals"])] < 0.0))
@@ -478,8 +563,6 @@ def run_suite4_ablation_and_sensitivity() -> dict:
         m16_raw.append(m_16_base & np.isfinite(de16_raw["ww_log_asof"][si]))
 
     # 3. Exact deployed 5-bin B_ww(Delta) quantile diagnostics (0.75 * p_rel(beta_c) + 0.25 * bridge)
-    al_def = DL.align_ww_to_clinical(ww_nat["SARS-CoV-2"]["dates"], ww_nat["SARS-CoV-2"]["viruslast"], dates, 7)
-    w_def = F.log10_load(al_def["ww_asof_value"])
     res_base = MOD.run_dualbank_suite(tri_de, w_def, use_pure_tail=True)
     S_obs = res_base["targets"]["S_obs_h"]
     blend = res_base["ww_blend"]
@@ -504,12 +587,45 @@ def run_suite4_ablation_and_sensitivity() -> dict:
             "q90_flat_hold": float(np.quantile(errs_hd, 0.90)),
         }
 
+    # 4. Hyperparameter & online-B_ww sensitivity sweep (DE Normal + 14d Freeze)
+    hyper_sens = {}
+    configs = [
+        ("default (h=1.60, eta=0.03, w=0.75, online=T)", 1.60, 0.03, 0.75, True),
+        ("freeze_h=1.25", 1.25, 0.03, 0.75, True),
+        ("freeze_h=1.95", 1.95, 0.03, 0.75, True),
+        ("eta=0.015", 1.60, 0.015, 0.75, True),
+        ("eta=0.060", 1.60, 0.06, 0.75, True),
+        ("blend_w=0.50", 1.60, 0.03, 0.50, True),
+        ("blend_w=1.00 (pure rel)", 1.60, 0.03, 1.00, True),
+        ("update_bww_online=False", 1.60, 0.03, 0.75, False),
+    ]
+    for cname, fh, gm, bw, ob in configs:
+        mc = MOD.MonitorConfig(freeze_h=fh)
+        rn = MOD.run_dualbank_suite(tri_de, w_def, use_pure_tail=True, mon_cfg=mc, gamma=gm, ww_blend_weight=bw, update_bww_online=ob)
+        sn = _score_mask_from_res([rn], [m_base], "S_true")["MS-Conformal"]
+        dn = _normal_monitor_diagnostics([rn], [m_base], gamma=gm)
+        fr = _eval_episode_set(
+            [tri_de["arrivals"]], tri_de["dow"], [tri_de["y_final"]], [w_def], starts_de,
+            lambda a, S: (MOD.apply_reporting_freeze(a, S, 14, 0.0)["arrivals"], slice(S + 1, S + 15)),
+            lambda S: slice(S, S + 14), shock_kind="freeze", freeze_len=14, use_pure_tail=True,
+            mon_cfg=mc, gamma=gm, ww_blend_weight=bw, update_bww_online=ob,
+        )
+        hyper_sens[cname] = {
+            "normal_cov90": sn["cov_90"],
+            "normal_rmse": sn["rmse"],
+            "normal_fs": dn["false_switch_rate"],
+            "freeze14_cov90": fr["arms"]["MS-Conformal"]["cov_90"],
+            "freeze14_rmse": fr["arms"]["MS-Conformal"]["rmse"],
+            "freeze14_det": fr["detection_rate"],
+        }
+
     return {
         "pub_lag_sensitivity_14d_freeze": pub_lag_sens,
         "de_16state_raw_normal": _score_mask_from_res(r16_raw, m16_raw, "S_true"),
         "de_16state_raw_neg_cells": n_neg_cells,
         "de_16state_raw_min_arrival": min_raw_arr,
         "dualbank_horizon_bins": bin_stats,
+        "hyperparameter_sensitivity": hyper_sens,
         "de_normal_bank_q_mean": float(np.nanmean(res_base["arms"]["MS-Conformal"].extra["bank_q"][360:1275])),
     }
 
@@ -518,7 +634,7 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     os.makedirs(FIG_DIR, exist_ok=True)
     plt.rcParams.update({"font.size": 9.0, "axes.titlesize": 9.8, "axes.labelsize": 9.0})
 
-    # Fig 1: Germany National DE Multi-Scenario Resilience (RMSE, LogError, Coverage across comparators)
+    # Fig 1: Germany National DE Multi-Scenario Resilience
     fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.4), dpi=200)
     scens = [
         ("Normal\n(80+d)", s1["de_normal_80p"]),
@@ -554,7 +670,7 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         fig.savefig(os.path.join(FIG_DIR, f"fig_01_de_resilience.{ext}"))
     plt.close(fig)
 
-    # Fig 2: 16 German States + US External CDC Replication (log scale Panel B so 17-state bars are clear!)
+    # Fig 2: 16 German States + US External CDC Synthetic-Mask Weekly Bridging
     fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.3), dpi=200)
     st_sc = [("16 St. Normal", s1["de_states16_normal_80p"]), ("16 St. 14d Freeze", s1["de_states16_freeze_14d"]["arms"]), ("16 St. -50% Drop", s1["de_states16_drop_50"]["arms"])]
     xs = np.arange(3); w2 = 0.21
@@ -572,14 +688,14 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         axes[2].bar(xu + (j - 1.5) * w3, [100 * d[arm]["coverage_90"] for _, d in us_sc], width=w3, color=ucols[arm], label=arm)
     axes[1].set_yscale("log")
     axes[1].set_xticks(xu); axes[1].set_xticklabels([s for s, _ in us_sc], fontsize=7.8)
-    axes[1].set_ylabel("RMSE (log scale, weekly admissions)"); axes[1].set_title("B. US CDC NWSS+NHSN Accuracy (Log RMSE)", fontweight="bold")
+    axes[1].set_ylabel("RMSE (log scale, weekly admissions)"); axes[1].set_title("B. US CDC Weekly Bridging Accuracy", fontweight="bold")
     axes[1].grid(axis="y", which="both", alpha=0.25); axes[1].legend(fontsize=6.8, loc="upper right")
     axes[2].axhline(90.0, color="#2c3e50", ls=":", lw=1.2)
     axes[2].set_ylim(0, 108)
     axes[2].set_xticks(xu); axes[2].set_xticklabels([s for s, _ in us_sc], fontsize=7.8)
     axes[2].set_ylabel("90% Empirical Coverage (%)"); axes[2].set_title("C. US Dual-Bank Coverage", fontweight="bold")
     axes[2].grid(axis="y", alpha=0.25)
-    fig.suptitle("External Cross-Jurisdiction & Cross-Country Replication (16 German States + USA CDC, 1w Lag)", fontweight="bold", y=0.985)
+    fig.suptitle("External Cross-Jurisdiction & US Weekly Bridging Evaluation (16 DE States + CDC 1w Lag)", fontweight="bold", y=0.985)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(FIG_DIR, f"fig_02_cross_country.{ext}"))
@@ -602,7 +718,6 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     pnames = list(pcols.keys())
     xp = np.arange(len(pnames)); w4 = 0.24
     for j, (cn, cc) in enumerate([("CL-Hold", "#c0392b"), ("WW-Only", "#2980b9"), ("MS-Conformal", "#117864")]):
-        # Normalized to CL-Hold RMSE (= 1.0) so heterogeneous scales across pathogens compare cleanly
         vals = [s3[pn]["freeze_4w"][cn]["rmse"] / max(s3[pn]["freeze_4w"]["CL-Hold"]["rmse"], 1e-9) for pn in pnames]
         axes[1].bar(xp + (j - 1) * w4, vals, width=w4, color=cc, label=cn)
     axes[1].axhline(1.0, color="#2c3e50", ls=":", lw=1.1)
@@ -616,7 +731,7 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         fig.savefig(os.path.join(FIG_DIR, f"fig_03_multipathogen_lag.{ext}"))
     plt.close(fig)
 
-    # Fig 4: 5-Bin Dual-Bank Horizon Calibration & Publication-Lag Sensitivity (0-based RMSE axis)
+    # Fig 4: 5-Bin Dual-Bank Horizon Calibration & Publication-Lag Sensitivity
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.2), dpi=200)
     bs = s4["dualbank_horizon_bins"]
     ds = [2, 5, 10, 18, 30]
@@ -651,7 +766,7 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         fig.savefig(os.path.join(FIG_DIR, f"fig_04_dualbank_publag.{ext}"))
     plt.close(fig)
 
-    # Fig 5: 3-Panel Ascertainment Collapse Step-Drop Sweep (-30%, -50%, -70%) including rho_hat!
+    # Fig 5: 3-Panel Ascertainment Collapse Step-Drop Sweep
     fig, axes = plt.subplots(1, 3, figsize=(13.6, 4.1), dpi=200)
     drops = [("drop_30", "-30%", 0.70), ("drop_50", "-50%", 0.50), ("drop_70", "-70%", 0.30)]
     xd = np.arange(3); wd = 0.25
@@ -666,7 +781,6 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     axes[0].set_ylabel("RMSE (weekly hospitalizations)"); axes[0].set_title("A. Point Accuracy Under Drops", fontweight="bold")
     axes[1].set_ylabel("90% Empirical Coverage (%)"); axes[1].set_title("B. Coverage Rescue Across Collapses", fontweight="bold")
 
-    # Panel C: Ground-Truth rho vs Estimated median rho_hat
     true_rhos = [tr for _, _, tr in drops]
     est_rhos = [s1[f"de_{k}"]["median_rho_hat"] for k, _, _ in drops]
     axes[2].bar(xd - 0.16, true_rhos, width=0.32, color="#566573", label=r"True factor $\rho$")
@@ -684,13 +798,14 @@ def make_all_figures(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
 
 def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     os.makedirs(TAB_DIR, exist_ok=True)
+    n_nat_common = s1["de_normal_80p"]["MS-Conformal"]["n"]
 
-    # Table 1: DE Main Table
+    # Table 1: DE Main Table (Unified Common Mask)
     t1 = [
         r"\begin{table}[!tbp]",
         r"\centering\footnotesize",
         r"\setlength{\tabcolsep}{2.3pt}",
-        r"\caption{Germany AMELAG wastewater + RKI COVID-19 hospitalization evaluation against NaN-free $80{+}$d finalized totals ($S_c^{80+}$): normal operations, winter/holiday periods, $r=0$ reporting freezes ($5$/$7$/$14$\,d), and $-50\%$ ascertainment collapse. Each cell reports $90\%$ coverage (RMSE / log-ratio error).}",
+        r"\caption{Germany AMELAG wastewater + RKI COVID-19 hospitalization evaluation on unified common-validity masks against NaN-free $80{+}$d finalized totals ($S_c^{80+}$; $n=" + str(n_nat_common) + r"$ national normal days). Cells report $90\%$ coverage (RMSE / log-ratio error).}",
         r"\label{tab:de_main}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}llrrrrrr@{}}",
@@ -722,14 +837,14 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     with open(os.path.join(TAB_DIR, "table_1_de_main.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(t1) + "\n")
 
-    # Table 2: US External Replication (Causal weekly monitor + Oracle-Switch, 1w NWSS lag)
+    # Table 2: US External Synthetic-Mask Weekly Bridging Evaluation (Explicit n per row)
     t2 = [
-        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.6pt}",
-        r"\caption{External United States replication (CDC NWSS SARS-CoV-2 wastewater at $1$\,w publication lag + CDC NHSN weekly hospital admissions, $2022$--$2026$, $257$ weeks) across National \texttt{USA} and $17$ pooled states. Cells report $90\%$ coverage (RMSE / log-ratio error).}",
+        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
+        r"\caption{External synthetic-mask weekly bridging evaluation (U.S.\ CDC NWSS wastewater at $1$\,w lag + CDC NHSN weekly admissions, $2022$--$2026$, $257$ weeks; $7$ outage clusters per cohort). Cells report $90\%$ coverage (RMSE / log-ratio error).}",
         r"\label{tab:us_external}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
-        r"US Panel & Outage Scenario & \texttt{CL-Hold} & \texttt{WW-Only} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} \\", r"\midrule",
+        r"\begin{tabular}{@{}llrrrrr@{}}", r"\toprule",
+        r"US Panel & Outage Scenario & $n$ & \texttt{CL-Hold} & \texttt{WW-Only} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} \\", r"\midrule",
     ]
     for pan, sc, blk in [
         ("USA National", "2w Freeze ($r=0$)", s2["usa_freeze_2w"]),
@@ -738,11 +853,12 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         ("17 US States", "2w Freeze (pooled)", s2["us_17states_pooled"]["freeze_2w"]),
         ("17 US States", "4w Freeze (pooled)", s2["us_17states_pooled"]["freeze_4w"]),
     ]:
+        n_val = blk["MS-Conformal"]["n"]
         cs = [
             f"{100*blk[a]['coverage_90']:.1f}\\% ({blk[a]['rmse']:,.0f}/{blk[a]['log_ratio_err']:.2f})".replace(",", "{,}")
             for a in ("CL-Hold", "WW-Only", "MS-Conformal", "Oracle-Switch")
         ]
-        t2.append(f"{pan} & {sc} & " + " & ".join(cs) + r" \\")
+        t2.append(f"{pan} & {sc} & {n_val} & " + " & ".join(cs) + r" \\")
     t2 += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
     with open(os.path.join(TAB_DIR, "table_2_us_external.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(t2) + "\n")
@@ -750,7 +866,7 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     # Table 3: Multi-Pathogen Cross-Correlation & Causal 4-Week Freeze Bridging
     t3 = [
         r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.4pt}",
-        r"\caption{Multi-pathogen wastewater-clinical lead profiles and causal $4$-week clinical freeze bridging ($1$\,w wastewater lag, zero in-sample tuning) across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and US \texttt{SARS-CoV-2}. Forecast cells report $90\%$ coverage (RMSE / log-ratio error).}",
+        r"\caption{Multi-pathogen wastewater-clinical lead profiles and causal $4$-week clinical freeze bridging ($1$\,w wastewater lag, pre-specified $\hat{\beta}$ shrinkage) across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and US \texttt{SARS-CoV-2}. Cells report $90\%$ coverage (RMSE / log-ratio error).}",
         r"\label{tab:multipathogen}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
@@ -779,14 +895,14 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     with open(os.path.join(TAB_DIR, "table_3_multipathogen.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(t3) + "\n")
 
-    # Table 4: Oracle Comparison, Ascertainment Severity Sweep & Clean Detection Attribution
+    # Table 4: Component Decomposition (CL-7d -> Freeze-Hold -> MS-Conformal -> Oracle-Switch)
     t4 = [
-        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.8pt}",
-        r"\caption{Monitor detection attribution ($s_c=1$ vs.\ $s_c=2$, median lag, recovered $\hat{\rho}$), \texttt{Oracle-Switch} comparison, and ascertainment collapse sweep on National DE ($80{+}$d finalized truth). Arm cells show $90\%$ coverage (RMSE).}",
+        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.4pt}",
+        r"\caption{Component decomposition and monitor attribution ($s_c=1$ vs.\ $s_c=2$, lag, recovered $\hat{\rho}$) on National DE ($80{+}$d truth): clinical baseline (\texttt{CL-7d}), monitor $+$ anchor rollback $+$ binned flat hold (\texttt{Freeze-Hold}), full $+$\,shrinkage wastewater bridge (\texttt{MS-Conformal}), and \texttt{Oracle-Switch}. Arm cells show $90\%$ coverage (RMSE).}",
         r"\label{tab:oracle_ascert}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{@{}lrrrrr@{}}", r"\toprule",
-        r"Shock Regime & Det.\ Rate ($s_1/s_2$, Lag / $\hat{\rho}$) & \texttt{CL-7d} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} & \texttt{MS} Pinball95 \\", r"\midrule",
+        r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
+        r"Shock Regime & Det.\ ($s_1/s_2$, Lag / $\hat{\rho}$) & \texttt{CL-7d} & \texttt{Freeze-Hold} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} & \texttt{MS} Pinball95 \\", r"\midrule",
     ]
     for lbl, blk in [
         ("Freeze 5d ($r=0$)", s1["de_freeze_5d"]),
@@ -800,10 +916,11 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         lag_s = f"{blk['median_detect_lag_days']:.0f}d" if blk["median_detect_lag_days"] >= 0 else "--"
         rho_s = f"{blk['median_rho_hat']:.2f}" if "Ascertainment" in lbl else "--"
         st_str = f"{blk['n_state1_episodes']}/{blk['n_state2_episodes']}"
-        ca, ma, oa = blk["arms"]["CL-7d"], blk["arms"]["MS-Conformal"], blk["arms"]["Oracle-Switch"]
+        ca, ha, ma, oa = blk["arms"]["CL-7d"], blk["arms"]["Freeze-Hold"], blk["arms"]["MS-Conformal"], blk["arms"]["Oracle-Switch"]
         t4.append(
             f"{lbl} & {100*blk['detection_rate']:.0f}\\% ({st_str}, {lag_s} / {rho_s}) & "
             + f"{100*ca['cov_90']:.1f}\\% ({ca['rmse']:,.0f}) & ".replace(",", "{,}")
+            + f"{100*ha['cov_90']:.1f}\\% ({ha['rmse']:,.0f}) & ".replace(",", "{,}")
             + f"{100*ma['cov_90']:.1f}\\% ({ma['rmse']:,.0f}) & ".replace(",", "{,}")
             + f"{100*oa['cov_90']:.1f}\\% ({oa['rmse']:,.0f}) & ".replace(",", "{,}")
             + f"{ma['pinball_raw95']:,.1f} \\\\".replace(",", "{,}")
@@ -812,7 +929,7 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     with open(os.path.join(TAB_DIR, "table_4_oracle_ascert.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(t4) + "\n")
 
-    # Table S1: Comprehensive positioning against 2024-2026 conformal & epidemiology literature
+    # Table S1: Related Work
     s1_tab = [
         r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
         r"\caption{Comparison against related multi-source conformal, switching conformal, delayed-feedback ACI, and epidemiological nowcasting literature.}",
@@ -846,15 +963,15 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     s2_tab.append(r"\midrule")
     for d in (2, 5, 10, 18, 30):
         b = s4["dualbank_horizon_bins"][f"delta_{d}d"]
-        s2_tab.append(f"Horizon bin $\\Delta={d}$\,d & Nominal 90\\% & {b['q90_flat_hold']:.3f} & {b['q90_ww_anchor']:.3f} \\\\")
+        s2_tab.append(f"Horizon bin $\\Delta={d}$\\,d & Nominal 90\\% & {b['q90_flat_hold']:.3f} & {b['q90_ww_anchor']:.3f} \\\\")
     s2_tab += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     with open(os.path.join(TAB_DIR, "table_s2_publag_bins.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(s2_tab) + "\n")
 
-    # Table S3: S^(21) vs S^(80+) & TRUE unclipped raw signed-increment 16-state check
+    # Table S3: S^(21) vs S^(80+) & Raw Signed
     s3_tab = [
         r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
-        r"\caption{Target-scale comparison ($S_c^{(21)}$ vs.\ $S_c^{80+}$) and unclipped raw signed-increment $16$-state RKI check (retaining all " + f"{s4['de_16state_raw_neg_cells']:,}".replace(",", "{,}") + r" negative downward revision cells, min $" + f"{s4['de_16state_raw_min_arrival']:.0f}" + r"$) under normal operations ($2022$--$2024$). Cells show $90\%$ coverage (RMSE).}",
+        r"\caption{Target-scale comparison ($S_c^{(21)}$ vs.\ $S_c^{80+}$) and unclipped raw signed-increment $16$-state RKI check (retaining all " + f"{s4['de_16state_raw_neg_cells']:,}".replace(",", "{,}") + r" negative downward revision cells, min $" + f"{s4['de_16state_raw_min_arrival']:.0f}" + r"$) on unified common-validity masks ($2022$--$2024$). Cells show $90\%$ coverage (RMSE).}",
         r"\label{tab:s3_target_raw}", r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}lrrrr@{}}", r"\toprule",
         r"Target / Preprocessing & \texttt{CL-7d} & \texttt{Emp-Roll(365)} & \texttt{WW-CL} & \texttt{MS-Conformal} \\", r"\midrule",
@@ -876,18 +993,25 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
     with open(os.path.join(TAB_DIR, "table_s3_target_raw.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(s3_tab) + "\n")
 
-    # Table S4: Gap-aware circular block CIs (normal/holidays) + Episode-clustered CIs (shocks!)
-    def _fmt_ci(ci: dict) -> str:
+    # Table S4: Gap-aware circular block CIs + Small-sample Student-t (df=G-1) & Rademacher Wild Cluster CIs (DE + US!)
+    def _fmt_blk(ci: dict) -> str:
         if ci.get("insufficient_span") or ci.get("ci_lo") is None:
             return "--"
         return f"${ci['mean']:+.4f}$ $[{ci['ci_lo']:+.4f},\\,{ci['ci_hi']:+.4f}]$"
 
+    def _fmt_t_wild(ci: dict) -> Tuple[str, str]:
+        if ci.get("t_ci_lo") is None:
+            return "--", "--"
+        t_s = f"${ci['mean']:+.4f}$ $[{ci['t_ci_lo']:+.4f},\\,{ci['t_ci_hi']:+.4f}]$"
+        w_s = f"$[{ci['wild_ci_lo']:+.4f},\\,{ci['wild_ci_hi']:+.4f}]$"
+        return t_s, w_s
+
     s4_tab = [
-        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.6pt}",
-        r"\caption{Nominal $95\%$ paired bootstrap CIs ($\Delta\mathrm{pb}_{95} = \mathrm{MS} - \mathrm{Ref}$ in log Pinball-95; negative favors \texttt{MS-Conformal}): gap-aware circular block CIs ($28$\,d / $84$\,d) on continuous regimes and episode-clustered CIs on freezes and collapses. Dashes indicate contiguous spans shorter than the block length ($28$\,d / $84$\,d) or rows evaluated via episode-clustered CIs.}",
+        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.4pt}",
+        r"\caption{Nominal $95\%$ paired uncertainty intervals ($\Delta\mathrm{pb}_{95} = \mathrm{MS} - \mathrm{Ref}$ in log Pinball-95; negative favors \texttt{MS-Conformal}): circular block CIs ($28$\,d / $84$\,d) on continuous panels, and small-cluster Student-$t$ ($df = G-1$) plus Rademacher wild-cluster CIs on DE and US outage panels.}",
         r"\label{tab:s4_block_cis}", r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{@{}llrr@{}}", r"\toprule",
-        r"Panel / Regime & Pair ($\Delta$ Log Pinball-95) & 28d Block / Clustered CI & 84d Block CI \\", r"\midrule",
+        r"Panel / Regime & Pair ($\Delta$ Log Pinball-95) & 28d Block / Student-$t$ CI & 84d Block / Wild-Cluster CI \\", r"\midrule",
     ]
     for pan, blk in [
         ("Nat.\\ DE Normal ($S^{80+}$)", s1["de_normal_80p"]["_paired_cis"]),
@@ -895,19 +1019,68 @@ def make_all_tables(s1: dict, s2: dict, s3: dict, s4: dict) -> None:
         ("16 States Normal ($S^{80+}$)", s1["de_states16_normal_80p"]["_paired_cis"]),
     ]:
         for cmp_k, clbl in [("ms_vs_CL-7d", "MS$-$CL-7d"), ("ms_vs_Emp-Roll(365)", "MS$-$EmpRoll(365)"), ("ms_vs_WW-Only", "MS$-$WW-Only")]:
-            s4_tab.append(f"{pan} & {clbl} & {_fmt_ci(blk[cmp_k]['pb95_28d'])} & {_fmt_ci(blk[cmp_k]['pb95_84d'])} \\\\")
+            s4_tab.append(f"{pan} & {clbl} & {_fmt_blk(blk[cmp_k]['pb95_28d'])} & {_fmt_blk(blk[cmp_k]['pb95_84d'])} \\\\")
     s4_tab.append(r"\midrule")
     for pan, blk in [
-        ("Nat.\\ DE 14d Freeze (10 clusters)", s1["de_freeze_14d"]["clustered_cis"]),
-        ("Nat.\\ DE $-50\%$ Drop (8 clusters)", s1["de_drop_50"]["clustered_cis"]),
-        ("16 States 14d Freeze (5 clusters)", s1["de_states16_freeze_14d"]["clustered_cis"]),
-        ("16 States $-50\%$ Drop (5 clusters)", s1["de_states16_drop_50"]["clustered_cis"]),
+        ("Nat.\\ DE 14d Freeze ($G=10$)", s1["de_freeze_14d"]["clustered_cis"]),
+        ("Nat.\\ DE $-50\%$ Drop ($G=8$)", s1["de_drop_50"]["clustered_cis"]),
+        ("16 States 14d Freeze ($G=5$)", s1["de_states16_freeze_14d"]["clustered_cis"]),
+        ("US National 4w Freeze ($G=7, n=28$)", s2["usa_freeze_4w"]["clustered_cis"]),
+        ("US 17 States 4w Freeze ($G=7, n=468$)", s2["us_17states_pooled"]["freeze_4w"]["clustered_cis"]),
     ]:
-        for cmp_k, clbl in [("ms_vs_CL-7d", "MS$-$CL-7d"), ("ms_vs_Emp-Roll(365)", "MS$-$EmpRoll(365)"), ("ms_vs_Freeze-Hold", "MS$-$FreezeHold")]:
-            s4_tab.append(f"{pan} & {clbl} & {_fmt_ci(blk[cmp_k]['pb95_clustered'])} & -- \\\\")
+        keys = [("ms_vs_CL-Hold", "MS$-$CL-Hold"), ("ms_vs_WW-Only", "MS$-$WW-Only")] if "US" in pan else [
+            ("ms_vs_CL-7d", "MS$-$CL-7d"), ("ms_vs_Freeze-Hold", "MS$-$FreezeHold"),
+        ]
+        for cmp_k, clbl in keys:
+            ts, ws = _fmt_t_wild(blk[cmp_k]["pb95_clustered"])
+            s4_tab.append(f"{pan} & {clbl} & {ts} & {ws} \\\\")
     s4_tab += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
     with open(os.path.join(TAB_DIR, "table_s4_block_cis.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(s4_tab) + "\n")
+
+    # Table S5 (NEW): Theorem 1 Numerical Regime Bounds & Hyperparameter/Online Sensitivity
+    s5_tab = [
+        r"\begin{table}[!tbp]", r"\centering\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
+        r"\caption{\textbf{Top:} Exact Theorem~\ref{M-thm:switched-cov} numerical horizon bounds vs.\ empirical coverage across DE regimes ($|\mathcal{T}_k|$, clipping slack $\sum \Xi_{k,c}$, and numerical floor $\max(0, 1-\alpha-\text{RHS})$). \textbf{Bottom:} Pre-specified hyperparameter and online $\mathcal{B}_{\mathrm{ww}}$ update sensitivity on National DE Normal and $14$\,d Freeze.}",
+        r"\label{tab:s5_thm1_hyper}", r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
+        r"Theorem 1 Diagnostic Regime & $|\mathcal{T}_k|$ & $\sum \Xi_{k,c}$ & Init+Delay RHS & Slack RHS & Num.\ Floor & Empirical Cov. \\", r"\midrule",
+    ]
+    k0_norm = s1["de_normal_diagnostics"]["thm1_k0"]
+    for lbl, bd, cov in [
+        ("DE Normal ($k=0$, $n=901$)", k0_norm, s1["de_normal_s21"]["MS-Conformal"]["cov_90"]),
+        ("DE 14d Freeze ($k=1$ per-ep.)", s1["de_freeze_14d"]["thm1_k1_per_episode"], s1["de_freeze_14d"]["arms"]["MS-Conformal"]["cov_90"]),
+        ("DE 14d Freeze ($k=1$ pooled)", s1["de_freeze_14d"]["thm1_k1_pooled"], s1["de_freeze_14d"]["arms"]["MS-Conformal"]["cov_90"]),
+        ("DE $-50\%$ Drop ($k=1$ pooled)", s1["de_drop_50"]["thm1_k1_pooled"], s1["de_drop_50"]["arms"]["MS-Conformal"]["cov_90"]),
+        ("DE $-70\%$ Drop ($k=1$ pooled)", s1["de_drop_70"]["thm1_k1_pooled"], s1["de_drop_70"]["arms"]["MS-Conformal"]["cov_90"]),
+    ]:
+        s5_tab.append(
+            f"{lbl} & {bd['n_Tk']} & {bd['sum_xi']:.3f} & {bd['term_init']+bd['term_delay']:.3f} & {bd['term_slack']:.3f} & {100*bd['num_cov_floor']:.1f}\\% & {100*cov:.1f}\\% \\\\"
+        )
+    s5_tab += [
+        r"\midrule",
+        r"\textbf{Hyperparameter Setting} & Normal Cov. & Normal RMSE & False Switch & 14d Frz Cov. & 14d Frz RMSE & 14d Det.\ Rate \\",
+        r"\midrule",
+    ]
+    tex_map = {
+        "default (h=1.60, eta=0.03, w=0.75, online=T)": r"Default ($h_{\mathrm{fr}}=1.60,\,\eta=0.03,\,\omega=0.75$, online)",
+        "freeze_h=1.25": r"$h_{\mathrm{fr}}=1.25$",
+        "freeze_h=1.95": r"$h_{\mathrm{fr}}=1.95$",
+        "eta=0.015": r"$\eta=0.015$",
+        "eta=0.060": r"$\eta=0.060$",
+        "blend_w=0.50": r"$\omega=0.50$",
+        "blend_w=1.00 (pure rel)": r"$\omega=1.00$ (pure rel.)",
+        "update_bww_online=False": r"Online $\mathcal{B}_{\mathrm{ww}}$ = False",
+    }
+    for cname, hv in s4["hyperparameter_sensitivity"].items():
+        lbl_tex = tex_map[cname]
+        s5_tab.append(
+            f"{lbl_tex} & {100*hv['normal_cov90']:.1f}\\% & {hv['normal_rmse']:,.0f} & {100*hv['normal_fs']:.2f}\\% & "
+            + f"{100*hv['freeze14_cov90']:.1f}\\% & {hv['freeze14_rmse']:,.0f} & {100*hv['freeze14_det']:.0f}\\% \\\\".replace(",", "{,}")
+        )
+    s5_tab += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
+    with open(os.path.join(TAB_DIR, "table_s5_thm1_hyper.tex"), "w", encoding="utf-8") as f:
+        f.write("\n".join(s5_tab) + "\n")
 
 
 def main() -> None:
@@ -920,16 +1093,16 @@ def main() -> None:
         s1, s2, s3, s4 = prev["suite1_de"], prev["suite2_us"], prev["suite3_multipathogen"], prev["suite4_ablation"]
         make_all_figures(s1, s2, s3, s4)
         make_all_tables(s1, s2, s3, s4)
-        print(f"Regenerated 5 figures & 8 tables from {res_path} in {time.perf_counter() - t0:.2f}s")
+        print(f"Regenerated 5 figures & 9 tables from {res_path} in {time.perf_counter() - t0:.2f}s")
         return
 
     print("[Suite 1/4] Germany National + 16 States Multi-Source Nowcasting...", flush=True)
     s1 = run_suite1_germany()
-    print("[Suite 2/4] US CDC NWSS + NHSN External Replication (USA + 17 States, 1w Lag)...", flush=True)
+    print("[Suite 2/4] US CDC NWSS + NHSN Synthetic-Mask Weekly Bridging (USA + 17 States)...", flush=True)
     s2 = run_suite2_us_external()
     print("[Suite 3/4] Multi-Pathogen Lead-Lag Profiles & 4w Freeze Bridging...", flush=True)
     s3 = run_suite3_multipathogen()
-    print("[Suite 4/4] Ablation, Unclipped Raw Signed 16-State Check, & Pub-Lag Sensitivity...", flush=True)
+    print("[Suite 4/4] Ablation, Theorem 1 Slack, Hyperparameters, Raw Signed Check...", flush=True)
     s4 = run_suite4_ablation_and_sensitivity()
 
     make_all_figures(s1, s2, s3, s4)
@@ -938,20 +1111,16 @@ def main() -> None:
     with open(res_path, "w", encoding="utf-8") as f:
         json.dump({"suite1_de": s1, "suite2_us": s2, "suite3_multipathogen": s3, "suite4_ablation": s4, "seconds": time.perf_counter() - t0}, f, indent=2)
 
-    print("\n=== FORMAL EXPERIMENT SUMMARY ===")
+    print("\n=== R3 FORMAL EXPERIMENT SUMMARY ===")
     print(f"Normal False-Switch: DE Nat={100*s1['de_normal_diagnostics']['false_switch_rate']:.2f}%, DE 16-St={100*s1['de_states16_diagnostics']['false_switch_rate']:.2f}%")
+    print(f"DE Nat Normal Common n={s1['de_normal_80p']['MS-Conformal']['n']}: WW-CL={s1['de_normal_80p']['WW-CL']['rmse']:.1f} | MS={s1['de_normal_80p']['MS-Conformal']['rmse']:.1f}")
     for lbl, blk in [
         ("DE Nat Normal (80+d)", s1["de_normal_80p"]),
         ("DE Nat 14d Freeze", s1["de_freeze_14d"]["arms"]),
-        ("DE Nat -50% Drop", s1["de_drop_50"]["arms"]),
         ("DE Nat -70% Drop", s1["de_drop_70"]["arms"]),
-        ("DE 16-State Normal", s1["de_states16_normal_80p"]),
         ("DE 16-State 14d Freeze", s1["de_states16_freeze_14d"]["arms"]),
-        ("DE 16-State -50% Drop", s1["de_states16_drop_50"]["arms"]),
     ]:
-        print(f"[{lbl}] CL={100*blk['CL-7d']['cov_90']:.1f}%/{blk['CL-7d']['rmse']:.0f} | ER365={100*blk['Emp-Roll(365)']['cov_90']:.1f}%/{blk['Emp-Roll(365)']['rmse']:.0f} | Hold={100*blk['Freeze-Hold']['cov_90']:.1f}%/{blk['Freeze-Hold']['rmse']:.0f} | WWCL={100*blk['WW-CL']['cov_90']:.1f}%/{blk['WW-CL']['rmse']:.0f} | MS={100*blk['MS-Conformal']['cov_90']:.1f}%/{blk['MS-Conformal']['rmse']:.0f}")
-    print(f"[US USA 4w Freeze] CL-Hold={100*s2['usa_freeze_4w']['CL-Hold']['coverage_90']:.1f}%/{s2['usa_freeze_4w']['CL-Hold']['rmse']:.0f} | MS={100*s2['usa_freeze_4w']['MS-Conformal']['coverage_90']:.1f}%/{s2['usa_freeze_4w']['MS-Conformal']['rmse']:.0f}")
-    print(f"[US USA -50% Drop] CL-Hold={100*s2['usa_drop_50']['CL-Hold']['coverage_90']:.1f}%/{s2['usa_drop_50']['CL-Hold']['rmse']:.0f} | MS={100*s2['usa_drop_50']['MS-Conformal']['coverage_90']:.1f}%/{s2['usa_drop_50']['MS-Conformal']['rmse']:.0f}")
+        print(f"[{lbl}] CL={100*blk['CL-7d']['cov_90']:.1f}%/{blk['CL-7d']['rmse']:.0f} | Hold={100*blk['Freeze-Hold']['cov_90']:.1f}%/{blk['Freeze-Hold']['rmse']:.0f} | MS={100*blk['MS-Conformal']['cov_90']:.1f}%/{blk['MS-Conformal']['rmse']:.0f}")
     print(f"Completed in {time.perf_counter() - t0:.1f}s -> {res_path}")
 
 
