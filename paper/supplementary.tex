@@ -1,0 +1,44 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifXeTeX\else
+  \PackageError{ms-ww-supp}{XeLaTeX is required}{Run xelatex.}
+\fi
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm,amsfonts}
+\usepackage[a4paper, margin=0.88in]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage{placeins}
+\usepackage[hidelinks,unicode=true]{hyperref}
+\usepackage{xr-hyper}
+\externaldocument[M-]{paper}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\emergencystretch}{3em}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Supplementary Material: Proofs and Extended Multi-Country Sensitivity Analyses for Dual-Bank Multi-Source Conformal Surveillance}}
+\author{Chi Wang}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/appendix_proofs}
+
+\FloatBarrier
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

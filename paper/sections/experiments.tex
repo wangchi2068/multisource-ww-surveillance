@@ -1,0 +1,66 @@
+\section{Experiments}\label{sec:exp}
+
+We evaluate our framework across four pre-specified real-data suites spanning Germany (national plus all $16$ Bundesl\"ander) and the United States (national plus $17$ states), without any hyperparameter tuning on test outage windows or post-hoc omission of comparators. Across all runs, no centered wastewater smoother (\texttt{vorhersage}) is touched, and all conformal updates observe strictly causal maturation boundaries.
+
+\subsection{German National and 16-State Outage Resilience}\label{sec:exp-de}
+
+Table~\ref{tab:de_main} and Figure~\ref{fig:de_resilience} summarize nowcasting accuracy, log-trajectory fidelity, and empirical $90\%$ interval coverage scored against NaN-free $80{+}$d finalized RKI COVID-19 hospitalizations ($S_c^{80+}$). Under uninterrupted reporting (Normal 2022--24, $n=901$ national days) and seasonal winter/holiday windows, \texttt{WW-CL} matches or slightly edges clinical \texttt{CL-7d} in point RMSE ($684$ vs.\ $694$ nationally), and \texttt{MS-Conformal} maintains $98.4\%$ national coverage ($98.0\%$ in winter, $97.7\%$ in Dec--Jan holidays) and $90.7\%$ across $11{,}968$ state-days, never resorting to noisy pure-wastewater levels (\texttt{WW-Only}: $2{,}545$ RMSE nationally, $68.2\%$ coverage in holidays). Across $901$ normal national days, paired moving-block bootstrap CIs for $95\%$ log-Pinball differences (\texttt{MS}$-$\texttt{CL-7d}) are strictly negative across both $28$-day ($-0.0023$ $[-0.0054, -0.0003]$) and $84$-day blocks ($-0.0023$ $[-0.0061, -0.0002]$, Supplementary Table~\ref{S-tab:s4_block_cis}), whereas \texttt{Emp-Roll(365)} achieves narrower normal intervals ($+0.0872$ $[+0.0781, +0.0964]$ Pinball gap) at the cost of winter under-coverage ($84.9\%$) and total collapse during shocks.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_01_de_resilience.pdf}
+  \caption{Germany national multi-scenario evaluation on RKI COVID-19 hospitalizations paired with strictly causal AMELAG wastewater ($80{+}$d finalized truth): point RMSE (A), log-scale error (B), and empirical $90\%$ coverage (C) across normal, holiday, controlled reporting freeze ($r=0$), and $-50\%$ ascertainment collapse regimes.}
+  \label{fig:de_resilience}
+\end{figure}
+
+\input{tables/table_1_de_main}
+
+Under controlled $r=0$ reporting freezes across $10$ representative start dates (2022-05 to 2024-07), purely clinical pipelines suffer catastrophic failure: at $14$\,d freezes, \texttt{CL-7d} drops to $20.0\%$ coverage ($7{,}116$ RMSE, $5.20$ log error), \texttt{Emp-Roll(365)} collapses to $5.7\%$ ($7{,}143$ RMSE, $5.26$ log error, raw Pinball-95 $5{,}043.0$), and even \texttt{WW-CL} (which relies on the broken clinical nowcast before switching) drops to $13.6\%$ ($7{,}116$ RMSE). Carrying the last healthy clinical prediction (\texttt{Freeze-Hold}) yields $47.9\%$ coverage ($2{,}976$ RMSE). By contrast, \texttt{MS-Conformal} detects $100\%$ of freezes within a median lag of $1$\,d (Table~\ref{tab:oracle_ascert}), switches cleanly to $\mathcal{B}_{\mathrm{ww}}(\Delta_c)$, and restores coverage to $80.7\%$ ($84.0\%$ at $5$\,d, $84.3\%$ at $7$\,d), cutting $14$\,d RMSE by $68.4\%$ ($2{,}246$), log error by $93.5\%$ ($0.34$), and raw Pinball-95 by $95.6\%$ ($199.7$ vs.\ $4{,}506.0$ for \texttt{CL-7d}). Under a partial $7$\,d freeze ($r=0.15$), the monitor triggers on $80\%$ of episodes (median $1$\,d lag), achieving $80.0\%$ coverage and $5{,}368$ RMSE versus $12.9\%$ coverage for \texttt{Emp-Roll(365)} and $38.6\%$ for \texttt{Freeze-Hold}. Across all $80$ regional $14$\,d freeze episodes spanning Germany's $16$ Bundesl\"ander ($1{,}120$ episode-days), the weekday-gated state monitor detects $97.5\%$ of freezes ($1$\,d median lag), preserving $83.4\%$ coverage ($274$ RMSE, $0.65$ log error) against $27.1\%$ (\texttt{CL-7d}, $442$), $11.1\%$ (\texttt{Emp-Roll(365)}, $446$), $58.3\%$ (\texttt{Freeze-Hold}, $210$), and $23.6\%$ (\texttt{WW-CL}, $442$).
+
+\subsection{External United States Replication (CDC NWSS + NHSN)}\label{sec:exp-us}
+
+To verify cross-system portability outside Germany's daily reporting-triangle architecture, Table~\ref{tab:us_external} and Figure~\ref{fig:cross_country} evaluate weekly U.S.\ CDC NWSS SARS-CoV-2 wastewater paired with CDC NHSN weekly hospital admissions across $18$ jurisdictions ($257$ weeks, 2022-01-01 to 2026-11-28, $7$ shock start dates per jurisdiction). During $2$-week and $4$-week national freezes, \texttt{CL-Hold} maintains nominal coverage via static persistence but accumulates stale-level RMSE of $1{,}578$ and $2{,}588$, while \texttt{WW-Only} suffers high variance ($4{,}203$ and $4{,}419$ RMSE; $78.6\%$ and $82.1\%$ coverage). \texttt{MS-Conformal} halves $2$-week freeze RMSE to $751$ ($-52.4\%$, $92.9\%$ coverage, Pinball-95 $79.8$) and cuts $4$-week freeze RMSE by $61.9\%$ to $987$ ($89.3\%$ coverage, $0.12$ log error). Under $-50\%$ U.S.\ national ascertainment collapse, \texttt{CL-Hold} drops to $10.7\%$ coverage ($5{,}612$ RMSE, Pinball-95 $1{,}845.2$), whereas \texttt{MS-Conformal} detects the shift and delivers $89.3\%$ coverage with $987$ RMSE ($-82.4\%$, Pinball-95 $133.1$). Across $17$ pooled U.S.\ states ($n=468$ episode-weeks at $4$\,w freezes), \texttt{MS-Conformal} sustains $86.3\%$ coverage and outperforms \texttt{WW-Only} in both RMSE ($169$ vs.\ $255$) and log error ($0.30$ vs.\ $0.60$), while flat clinical holding slightly lowers RMSE ($143$) in smaller-population states when admission plateaus coincide with outage dates.
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_02_cross_country.pdf}
+  \caption{Cross-jurisdiction and cross-country replication: all $16$ German Bundesl\"ander on $80{+}$d finalized truth (A), and U.S.\ CDC NWSS+NHSN national and $17$-state weekly freezes/collapses in RMSE (B) and empirical $90\%$ coverage (C).}
+  \label{fig:cross_country}
+\end{figure}
+
+\input{tables/table_2_us_external}
+
+\subsection{Multi-Pathogen Heterogeneous-Lag Quickest Detection}\label{sec:exp-multi}
+
+Table~\ref{tab:multipathogen} and Figure~\ref{fig:multipathogen} evaluate sequential resurgence detection across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and U.S.\ \texttt{SARS-CoV-2} calibrated to matched off-peak false-alarm rates ($\approx 3$ per $100$ inter-epidemic weeks). Cross-correlations confirm strong pathogen-specific lead-lag heterogeneity: wastewater leads hospitalizations for both German \texttt{SARS-CoV-2} ($r=0.93/0.95/0.95$ at $0/{+}1/{+}2$\,w) and U.S.\ \texttt{SARS-CoV-2} ($0.86/0.88/0.89$ peaking at ${+}2$\,w), aligns nearly synchronously with IfSG \texttt{Influenza A+B} notifications ($0.91/0.91/0.88$), and \emph{trails} pediatric ARE ($0$--$4$\,y) outpatient consultations for \texttt{RSV A/B} ($0.66/0.60/0.53$ at $0/{+}1/{+}2$\,w vs.\ $0.70$ at $-3$\,w). Matching Proposition~\ref{prop:cusum-lag}, \texttt{LA-MS-CUSUM} learns these directional regimes purely from causal trailing $32$-week windows: it assigns mean wastewater weights $w_{\mathrm{ww}} = 0.80$ (DE SARS-CoV-2), $0.73$ (US SARS-CoV-2), and $0.72$ (Influenza), but compresses wastewater influence to $w_{\mathrm{ww}} = 0.36$ on RSV. Consequently, whereas standalone \texttt{WW-CUSUM} ($5.0$\,w) and naive equal-weight \texttt{MS-CUSUM} ($7.5$\,w) sacrifice lead time on RSV relative to \texttt{CL-CUSUM} ($9.0$\,w), \texttt{LA-MS-CUSUM} recovers an $8.5$\,w median lead ($4/5$ waves) and delivers $8.5$\,w lead on U.S.\ \texttt{SARS-CoV-2} ($4/7$ vs.\ $8.0$\,w for comparators) and $14.5$\,w on DE \texttt{SARS-CoV-2} ($4/5$ waves).
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_03_multipathogen_lag.pdf}
+  \caption{Heterogeneous wastewater-to-clinical lead profiles across four pathogen-channel pairs (A) and median peak-lead detection weeks at matched $\approx 3/100$\,w inter-epidemic false-alarm rate (B).}
+  \label{fig:multipathogen}
+\end{figure}
+
+\input{tables/table_3_multipathogen}
+
+\subsection{Oracle Comparison, Ascertainment Severity Sweep, and Diagnostics}\label{sec:exp-ablation}
+
+Table~\ref{tab:oracle_ascert} and Figure~\ref{fig:ascert_sweep} benchmark our autonomous monitor against \texttt{Oracle-Switch} and trace severity scaling across $-30\%$, $-50\%$, and $-70\%$ ascertainment collapses ($8$ national episodes each). On reporting freezes ($5$/$7$/$14$\,d), the causal monitor trails \texttt{Oracle-Switch} closely in coverage ($80.7\%$--$84.3\%$ vs.\ $94.0\%$--$94.3\%$), losing roughly one day of anchor error before tripping. Across ascertainment drops, detection rate rises monotonically with drop severity ($38\%$ at $-30\%$, $75\%$ at $-50\%$, $100\%$ at $-70\%$), median detection latency shrinks from $18$\,d to $16$\,d to $4$\,d, and the estimated completeness ratio $\hat{\rho}$ closely recovers true retention factors ($0.68$ vs.\ $0.70$; $0.50$ vs.\ $0.50$; $0.31$ vs.\ $0.30$). On $-50\%$ collapse, \texttt{MS-Conformal} achieves lower RMSE than \texttt{Oracle-Switch} ($1{,}868$ vs.\ $3{,}732$) and higher coverage ($97.8\%$ vs.\ $81.7\%$) because waiting until structural discrepancy confirmation keeps \texttt{WW-CL} active during noisy onset days. Across $80$ state-level $-50\%$ episodes, \texttt{MS-Conformal} records $\hat{\rho}=0.48$ and $91.8\%$ coverage versus $67.7\%$ (\texttt{CL-7d}), $11.4\%$ (\texttt{Emp-Roll(365)}), and $40.8\%$ (\texttt{Freeze-Hold}).
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_04_dualbank_publag.pdf}
+  \caption{Dual-Bank horizon-binned error radii $q_{90}(\Delta)$ in $\mathcal{B}_{\mathrm{ww}}(\Delta)$ versus flat persistence (A), and sensitivity of $14$\,d freeze RMSE and $90\%$ coverage to AMELAG publication lag $\delta_{\mathrm{pub}} \in \{0, 4, 7, 10, 14\}$\,d (B).}
+  \label{fig:dualbank_publag}
+\end{figure}
+
+\begin{figure}[!tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_05_ascertainment_sweep.pdf}
+  \caption{Step-drop ascertainment collapse sweep ($-30\%$, $-50\%$, $-70\%$) on National DE finalized hospitalizations ($80{+}$d): point RMSE (A) and empirical $90\%$ coverage rescue (B).}
+  \label{fig:ascert_sweep}
+\end{figure}
+
+\input{tables/table_4_oracle_ascert}
+
+Finally, Figure~\ref{fig:dualbank_publag} and Supplementary Tables~\ref{S-tab:s2_publag}--\ref{S-tab:s3_target_raw} confirm three structural diagnostics: (i) causal horizon error radii in $\mathcal{B}_{\mathrm{ww}}(\Delta)$ grow slower than flat-hold drift at long outages ($0.659$ vs.\ $0.828$ at $\Delta=18$\,d); (ii) under $14$\,d clinical freezes, RMSE remains lowest at realistic $\delta_{\mathrm{pub}} \in \{4, 7\}$\,d ($2{,}228.6$--$2{,}246.2$) and coverage stays near $81\%$--$89\%$ before stale wastewater ($\delta_{\mathrm{pub}} = 14$\,d) raises RMSE to $3{,}207.3$; and (iii) causal $S_c^{(21)}$ scoring ($95.2\%$ coverage, $583$ RMSE) and un-preprocessed raw signed-increment $16$-state scoring ($90.0\%$ coverage, $156$ RMSE) agree closely with our primary $S_c^{80+}$ evaluation ($98.4\%$/$712$ national, $90.7\%$/$157$ states).

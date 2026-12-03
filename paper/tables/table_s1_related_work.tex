@@ -1,0 +1,18 @@
+\begin{table}[!tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Comparison with closest multi-source surveillance, online conformal prediction, and sequential change-point methods.}
+\label{tab:s1_related}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & Data Channels & Outage/Freeze Robust & Conformal Dual-Bank & Multi-Pathogen Lag-Adapt \\
+\midrule
+H\"ohle \& an der Heiden (2014) & Single clinical triangle & No & No & No \\
+Peccia et al.\ (2020) / Huisman (2022) & Wastewater RNA $\to R_t$ & Point correlation & No & No \\
+Gibbs \& Cand\`es (2021, 2024) & Single exchangeable/drift & Single-stream & No (single bank) & No \\
+El Halabi \& Brandt (2026) & Delayed single feedback & Blind during $\tau$ & No & No \\
+\textbf{MS-Conformal / LA-CUSUM (ours)} & \textbf{Wastewater + Clinical triangle} & \textbf{Yes ($\mathcal{B}_{\mathrm{ww}}(\Delta)$)} & \textbf{Yes} & \textbf{Yes (DE + US)} \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,56 @@
+{
+  "datasets": {
+    "de_multisource_triangles": {
+      "file": "data/de_multisource_triangles.npz",
+      "sha256": "57d813a6348fc6b8f2fa216a2d9a4be3398a342074e21f91b4115cc4b0bc560a",
+      "n_ww_weeks": 259,
+      "span": "2021-11-24..2026-11-25"
+    },
+    "us_cdc_multisource": {
+      "file": "data/us_cdc_multisource.npz",
+      "sha256": "e1e99285e9c9fb14f01b3a584c38a7d44df4459429a275cd47ec35d99b220267",
+      "jurisdictions": [
+        "USA",
+        "CA",
+        "TX",
+        "NY",
+        "FL",
+        "PA",
+        "IL",
+        "OH",
+        "GA",
+        "NC",
+        "MI",
+        "VA",
+        "WA",
+        "MA",
+        "CO",
+        "MN",
+        "WI",
+        "AZ"
+      ],
+      "n_weeks": 257,
+      "span": "2022-01-01..2026-11-28"
+    },
+    "amelag_aggregierte_kurve.tsv": {
+      "file": "data/amelag_aggregierte_kurve.tsv",
+      "sha256": "375cf25b24dde7b1ec3f03978a4126df650c9ba28e26d890e4436d0b0ef837e9",
+      "bytes": 143958
+    },
+    "Aktuell_Deutschland_COVID-19-Hospitalisierungen.csv": {
+      "file": "data/Aktuell_Deutschland_COVID-19-Hospitalisierungen.csv",
+      "sha256": "9437130583ff664d99b72b485be350e0f1bd7ae22f87e61074be7aab6de37149",
+      "bytes": 11530505
+    },
+    "IfSG_Influenzafaelle.tsv": {
+      "file": "data/IfSG_Influenzafaelle.tsv",
+      "sha256": "f6a29902786a840338a871207fe421229291d0d96457d455a860f301ce4c62bf",
+      "bytes": 718534
+    },
+    "ARE-Konsultationsinzidenz.tsv": {
+      "file": "data/ARE-Konsultationsinzidenz.tsv",
+      "sha256": "d0e9e115e27c470bacc69e443a436526b0f20e4bd1964d5a185bafe1151ca7ba",
+      "bytes": 1034371
+    }
+  }
+}

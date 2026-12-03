@@ -1,0 +1,27 @@
+\section*{Declarations}
+
+\paragraph{Funding.}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\paragraph{Competing Interests.}
+The author declares no competing financial or non-financial interests.
+
+\paragraph{Data Availability and Provenance.}
+All datasets analyzed in this study are publicly available official surveillance archives distributed under open licenses: Robert Koch-Institut (RKI) AMELAG wastewater surveillance (\texttt{amelag\_aggregierte\_kurve.tsv}), RKI COVID-19 hospitalization reporting triangles (\texttt{Aktuell\_Deutschland\_COVID-19-Hospitalisierungen.csv}), RKI IfSG influenza case counts (\texttt{IfSG\_Influenzafaelle.tsv}), and RKI ARI consultation incidence (\texttt{ARE-Konsultationsinzidenz.tsv}) are released under CC-BY-4.0; U.S.\ CDC National Wastewater Surveillance System (NWSS) SARS-CoV-2 wastewater concentration metrics and CDC National Healthcare Safety Network (NHSN) weekly COVID-19 hospital admissions are public-domain federal surveillance releases. Exact bundled SHA-256 digests recorded in \texttt{data/data\_manifest.json} are:
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \texttt{data/de\_multisource\_triangles.npz} (DE national + 16 Bundesl\"ander, 259 wastewater weeks, 2021-11-24 to 2026-11-25):\\
+  {\footnotesize\texttt{57d813a6348fc6b8f2fa216a2d9a4be3398a342074e21f91b4115cc4b0bc560a}}
+  \item \texttt{data/us\_cdc\_multisource.npz} (USA national + 17 states, 257 weeks, 2022-01-01 to 2026-11-28):\\
+  {\footnotesize\texttt{e1e99285e9c9fb14f01b3a584c38a7d44df4459429a275cd47ec35d99b220267}}
+  \item \texttt{data/amelag\_aggregierte\_kurve.tsv} (143{,}958 bytes):\\
+  {\footnotesize\texttt{375cf25b24dde7b1ec3f03978a4126df650c9ba28e26d890e4436d0b0ef837e9}}
+  \item \texttt{data/Aktuell\_Deutschland\_COVID-19-Hospitalisierungen.csv} (11{,}530{,}505 bytes):\\
+  {\footnotesize\texttt{9437130583ff664d99b72b485be350e0f1bd7ae22f87e61074be7aab6de37149}}
+  \item \texttt{data/IfSG\_Influenzafaelle.tsv} (718{,}534 bytes):\\
+  {\footnotesize\texttt{f6a29902786a840338a871207fe421229291d0d96457d455a860f301ce4c62bf}}
+  \item \texttt{data/ARE-Konsultationsinzidenz.tsv} (1{,}034{,}371 bytes):\\
+  {\footnotesize\texttt{d0e9e115e27c470bacc69e443a436526b0f20e4bd1964d5a185bafe1151ca7ba}}
+\end{itemize}
+
+\paragraph{Code Availability.}
+All source code, data-staging scripts, strict causality unit tests, experiment pipelines, verification scripts, and compiled manuscripts are openly available at \url{https://github.com/wangchi2068/multisource-ww-surveillance} under the MIT License and can be reproduced end-to-end via \texttt{python reproduce.py}.

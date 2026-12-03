@@ -1,0 +1,44 @@
+\section{Methodology}\label{sec:methods}
+
+\subsection{Strictly Causal Multi-Source Alignment and Triangle Setup}\label{sec:meth-setup}
+
+On daily calendar dates $c \in \{1, \dots, T\}$, let $Y_{t,d}$ denote incremental hospital admissions attributed to reference day $t$ and observed at lag $d \in \{0, \dots, H\}$ ($H = 21$\,d in Germany), yielding horizon-matured sums $S_c^{(H)} = \sum_{u=0}^6 \sum_{d=0}^H Y_{c-u,d}$ and retrospective finalized sums $S_c^{\mathrm{final}} = \sum_{u=0}^6 N_{c-u}^{80+}$. Simultaneously, aggregate wastewater surveillance publishes raw weekly viral concentration $v_w$ on sampling date $d_w$; under conservative publication delay $\delta_{\mathrm{pub}} = 7$\,d, the freshest wastewater load available on calendar date $c$ is
+\begin{equation}
+  w_c^{\mathrm{raw}} = \log_{10}\!\max\!\big(v_{w^*(c)}, 1\big), \qquad w^*(c) = \max\{w : d_w + \delta_{\mathrm{pub}} \le c\},
+  \label{eq:causal-ww}
+\end{equation}
+from which we construct backward causal features: 7-day trailing mean $w_c = \frac{1}{7}\sum_{j=0}^6 w_{c-j}^{\mathrm{raw}}$ and 14-day causal OLS slope $\dot{w}_c$. Centered smoothers published upstream (e.g., RKI AMELAG \texttt{vorhersage}) are discarded upon ingestion so zero future information enters~\eqref{eq:causal-ww}.
+
+\subsection{Base Point Forecasters and PureTail Decoupling}\label{sec:meth-base}
+
+At each calendar day $c$, we compute three causal base quantities:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Weekday-adjusted clinical chain ladder (\texttt{CL-7d}):} Smooth completeness factors $\hat{F}_{u,\mathrm{dow}}$ over trailing $90$ matured days ($t \le c - H - 1$) project $\hat{S}_c^{\mathrm{clin}} = \sum_{u=0}^6 \max((y_{c-u,u}+0.5)/\hat{F}_{u,\mathrm{dow}(c-u)}-0.5,\, y_{c-u,u})$.
+  \item \textbf{Residual-space wastewater blend (\texttt{WW-CL}):} Over matured pairs $t \in [c - H - 120, c - H - 1]$, ridge regression ($\lambda = 3.0$) models the residual $Y_t - \log(1+\hat{S}_t^{\mathrm{clin}})$ on $(w_t, \dot{w}_t)$ and outputs $\hat{S}_c^{\mathrm{blend}} = \exp(\log(1+\hat{S}_c^{\mathrm{clin}}) + \hat{r}_c) - 1$, anchoring gently to clinical counts during normal operations.
+  \item \textbf{Local-anchor wastewater bridge (\texttt{WW-Bridge}):} Relative to the last healthy clinical anchor $(c_{\mathrm{anc}}, \hat{S}_{\mathrm{anc}})$, outage extrapolation scales multiplicatively via causal wastewater growth:
+  \begin{equation}
+    \hat{S}_c^{\mathrm{ww}}(c \mid c_{\mathrm{anc}}) = 0.75\,\hat{S}_{\mathrm{anc}}\,10^{\mathrm{clip}(w_c - w_{c_{\mathrm{anc}}},\,-1.2,\,1.2)} + 0.25\,\hat{S}_c^{\mathrm{ridge}},
+    \label{eq:ww-bridge}
+  \end{equation}
+  where $\hat{S}_c^{\mathrm{ridge}}$ is a direct ridge level bridge fitted causally on matured $(w_t, \dot{w}_t) \mapsto \log(1+S_t^{(H)})$.
+\end{enumerate}
+To score cleanly against $80{+}$d finalized truth $S_c^{\mathrm{final}}$ without contaminating horizon-$H$ conformal feedback, we add decoupled causal post-horizon tail compensation $\hat{\tau}_c = \max(0, \mathrm{mean}_{t \in [c-80-180, c-80]} [\log(1+S_t^{\mathrm{final}}) - \log(1+S_t^{(H)})])$. All predictions respect the causal physical floor $S_c^{\mathrm{floor}} = \sum_{u=0}^6 y_{c-u, u}$.
+
+\subsection{Clinical Integrity Monitor and Dual-Bank Conformal Switching}\label{sec:meth-dualbank}
+
+To detect clinical degradation without false switching on structural German weekend drops, total report-date clinical inflow $I_c^{\mathrm{in}} = \sum_{d=0}^H Y_{c-d,d}$ is compared strictly against its same-weekday 8-week trailing median $\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})$. Only when $\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}$ ($20$ national, $8$ state) does a drop $I_c^{\mathrm{in}} < 0.18\,\mathrm{med}_{\mathrm{wk}}$ set $d_c = 1$, incrementing a dead-day CUSUM $C_c = \max(0, C_{c-1} + d_c - 0.35)$ that flags outage $s_c = 1$ when $C_c > 1.25$ and resets after $2$ recovered weekdays ($I_c^{\mathrm{in}} \ge 0.35\,\mathrm{med}_{\mathrm{wk}}$). Concurrently, a discrepancy monitor tracks smoothed $D_c = \mathrm{mean}_5(\log(1+\hat{S}_c^{\mathrm{clin}}) - \log(1+\hat{S}_c^{\mathrm{ridge}}))$ against trailing baseline $[c-150, c-28]$, triggering ascertainment collapse state $s_c = 2$ (estimating reporting completeness factor $\hat{\rho}_c = \exp(\Delta D_c)$) once $\Delta D_c < -0.65$ persists for $12$ days.
+
+Uncertainty intervals $[L_c, U_c]$ (nominal coverage $1 - \alpha = 90\%$) switch across two disjoint conformal banks:
+\begin{equation}
+  q_c =
+  \begin{cases}
+    q_{\mathrm{cl}, c} \text{ governed by horizon-}H\text{ / early-trigger ACI on } \mathcal{B}_{\mathrm{cl}}, & s_c = 0, \\
+    Q_{1-\alpha_{\mathrm{ww},c}}\!\big(\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))\big), & s_c \in \{1, 2\},
+  \end{cases}
+  \label{eq:dual-bank}
+\end{equation}
+where $\Delta_c = c - c_{\mathrm{anc}}$ is the elapsed outage horizon binned into $\{1\text{--}3, 4\text{--}7, 8\text{--}14, 15{+}\}$\,d, and every healthy matured day $t \le c - H$ populates $\mathcal{B}_{\mathrm{ww}}(b)$ causally with empirical $\Delta$-step extrapolation residuals $|\log(1+S_t^{(H)}) - \log(1+\hat{S}^{\mathrm{ww}}(t \mid t-\Delta_b))|$. Outage quantile level $\alpha_{\mathrm{ww}, c}$ updates via standard $\alpha$-space ACI whenever outage predictions mature.
+
+\subsection{Lag-Adaptive Multi-Source Resurgence CUSUM (\texttt{LA-MS-CUSUM})}\label{sec:meth-lacusum}
+
+For multi-pathogen weekly surveillance on standardized causal log-increments $(z_{\mathrm{cl}, i}, z_{\mathrm{ww}, i})$ (trailing 2-week smoothing scaled by strictly backward 26-week MAD), naive equal weighting degrades when clinical sentinel streams lead municipal wastewater (Section~\ref{sec:exp-multi}). At each week $i$, \texttt{LA-MS-CUSUM} computes trailing 32-week causal cross-correlations $\hat{r}_{\mathrm{lead}, i} = \max_{L \in \{0,1,2\}}\hat{r}_i(L)$ ($L>0$: wastewater leads) and $\hat{r}_{\mathrm{lag}, i} = \max_{L \in \{-2,-1\}}\hat{r}_i(L)$ strictly over indices $\le i$, setting wastewater weight $w_{\mathrm{ww}, i} \in \{0.20, 0.50, 0.85\}$ dynamically before applying a one-sided CUSUM ($k = 0.5$) calibrated to matched inter-epidemic false-alarm rates ($\approx 3$ per $100$ off-peak weeks).

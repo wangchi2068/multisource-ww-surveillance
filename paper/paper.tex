@@ -1,0 +1,52 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifXeTeX\else
+  \PackageError{ms-ww}{XeLaTeX is required}{Run xelatex.}
+\fi
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm,amsfonts}
+\usepackage[a4paper, margin=0.88in]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage{placeins}
+\usepackage[hidelinks,unicode=true]{hyperref}
+\usepackage{xr-hyper}
+\externaldocument[S-]{supplementary}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\emergencystretch}{3em}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Dual-Bank Multi-Source Conformal Nowcasting and Lag-Adaptive Resurgence Detection under Clinical Reporting Outages}}
+\author{Chi Wang\thanks{Correspondence: repository \url{https://github.com/wangchi2068/multisource-ww-surveillance}. Independent research; no external grant funding.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/methods}
+\input{sections/theory}
+\input{sections/experiments}
+\input{sections/discussion}
+\input{sections/declarations}
+
+\FloatBarrier
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

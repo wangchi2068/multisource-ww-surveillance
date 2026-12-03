@@ -1,0 +1,18 @@
+\section{Discussion and Limitations}\label{sec:discussion}
+
+Our empirical findings establish when multi-source fusion helps, when naive wastewater substitution harms accuracy, and how conformal separation bridges both regimes operationally.
+
+\paragraph{Operational Guidance for Public-Health Agencies.}
+During routine reporting, municipal wastewater provides only modest residual refinement (\texttt{WW-CL}: $684$ vs.\ $694$ \texttt{CL-7d} RMSE nationally), whereas relying solely on un-anchored wastewater degrades point RMSE nearly fourfold ($2{,}545$) and fails badly during winter holidays ($68.2\%$ coverage). Operational teams should therefore retain clinical chain-ladder structure as the default bank $\mathcal{B}_{\mathrm{cl}}$ and deploy wastewater primarily as a triggered structural backup via $\mathcal{B}_{\mathrm{ww}}(\Delta_c)$. Setting $\delta_{\mathrm{pub}} = 7$\,d matches AMELAG weekly reporting schedules cleanly while avoiding non-causal leakage from upstream centered GAM curves. On multi-pathogen warning dashboards, teams should never hard-code equal channel fusion weights: \texttt{LA-MS-CUSUM} confirms that aggregate municipal plants lead hospital admissions for COVID-19 (DE/US $w_{\mathrm{ww}} = 0.80/0.73$), whereas pediatric outpatient sentinel visits lead municipal wastewater for RSV ($w_{\mathrm{ww}} = 0.36$).
+
+\paragraph{Limitations.}
+Five methodological limitations frame our results cleanly:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Single-archive triangle reconstruction vs.\ live snapshots:} Although RKI publishes cumulative delay triangles preserving exact day-of-report cell increments $Y_{t,d}$ and we discard upstream smoothers upon ingestion, we evaluate against one historical snapshot archive rather than live daily release logs, and synthetic freeze/ascertainment masks inject controlled disruptions on real empirical baseline series.
+  \item \textbf{Publication-lag tolerance ceiling:} When wastewater reporting itself suffers delays beyond $\delta_{\mathrm{pub}} \ge 10$\,d during an acute clinical outage, freeze RMSE rises toward $3{,}013$--$3{,}207$ because stale wastewater trends must bridge longer blind intervals.
+  \item \textbf{Persistence trade-off under gradual ascertainment shifts:} Because the discrepancy monitor requires a $12$\,d persistence streak at $\Delta D_c < -0.65$ to suppress normal seasonal noise, mild ($-30\%$) drops trigger in only $38\%$ of episodes (median $18$\,d lag) versus $100\%$ ($4$\,d lag) at $-70\%$ drops.
+  \item \textbf{Syndromic RSV proxy and weekly US cadence:} Germany does not publish nationwide standalone laboratory RSV wastewater-matched hospital counts over our full span, so pediatric ARI ($0$--$4$\,y) consultations serve as the syndromic RSV stream; similarly, the U.S.\ CDC NHSN+NWSS replication operates on weekly rather than daily triangle granularity, replacing chain-ladder delay modeling with weekly persistence holds (\texttt{CL-Hold}).
+  \item \textbf{Unadjusted multiple bootstrap intervals:} Supplementary block-bootstrap confidence intervals (Supplementary Table~\ref{S-tab:s4_block_cis}) are reported at nominal marginal $95\%$ levels without family-wise multiplicity correction across comparator pairs.
+\end{enumerate}
+
+Overall, decoupling clinical and wastewater conformal banks resolves a core dilemma in real-time epidemic surveillance: preserving clinical precision during routine weeks while preventing interval collapse when hospital reporting goes dark.

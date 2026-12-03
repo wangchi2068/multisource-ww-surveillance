@@ -1,0 +1,30 @@
+MIT License
+
+Copyright (c) 2026 Chi Wang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Upstream Dataset Terms (applying solely to redistributed data files under `data/`):
+1. German RKI COVID-19 hospitalizations, IfSG Influenza, ARE Consultations, and AMELAG
+   wastewater viral loads originate from public Robert Koch Institute GitHub repositories
+   (CC-BY-4.0; RKI hub preprocessing via KITmetricslab hospitalization-nowcast-hub MIT).
+2. United States COVID-19 hospital admissions (NHSN `mpgq-jmmr`) and wastewater
+   viral concentrations (CDC NWSS `j9g8-acpt`) originate from public U.S. Centers for
+   Disease Control and Prevention open data (U.S. Government public domain).

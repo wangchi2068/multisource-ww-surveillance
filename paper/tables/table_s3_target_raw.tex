@@ -1,0 +1,17 @@
+\begin{table}[!tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Target-scale comparison ($S_c^{(21)}$ vs.\ $S_c^{80+}$) and raw un-preprocessed 16-state RKI signed-increment check under normal operations ($2022$--$2024$).}
+\label{tab:s3_target_raw}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Target / Preprocessing & \texttt{CL-7d} & \texttt{Emp-Roll(365)} & \texttt{WW-CL} & \texttt{MS-Conformal} \\
+\midrule
+Nat.\ DE $S^{(21)}$ (causal horizon) & 93.7\% (563) & 92.9\% (563) & 95.7\% (553) & 95.2\% (583) \\
+Nat.\ DE $S^{80+}$ (+PureTail finalized) & 98.6\% (694) & 90.7\% (664) & 98.7\% (684) & 98.4\% (712) \\
+16 States Clean $S^{80+}$ & 87.3\% (82) & 83.8\% (75) & 88.4\% (82) & 90.7\% (157) \\
+16 States Raw Signed $S^{80+}$ & 86.4\% (82) & 84.0\% (75) & 87.2\% (82) & 90.0\% (156) \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,20 @@
+\begin{table}[!tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Ablation against \texttt{Oracle-Switch}, monitor detection latency / $\hat{\rho}$ recovery, and ascertainment collapse severity sweep ($-30\%$, $-50\%$, $-70\%$) on National DE ($80{+}$d finalized truth).}
+\label{tab:oracle_ascert}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Shock Regime & Det.\ Rate (Lag / $\hat{\rho}$) & \texttt{CL-7d} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} & \texttt{MS} Pinball95 \\
+\midrule
+Freeze 5d ($r=0$) & 100\% (1d / --) & 56.0\% (6355) & 84.0\% (2730) & 94.0\% (1263) & 151.6 \\
+Freeze 7d ($r=0$) & 100\% (1d / --) & 40.0\% (6872) & 84.3\% (2583) & 94.3\% (1184) & 142.8 \\
+Freeze 14d ($r=0$) & 100\% (1d / --) & 20.0\% (7116) & 80.7\% (2246) & 94.3\% (1938) & 199.7 \\
+Freeze 7d (partial $r=0.15$) & 80\% (1d / --) & 75.7\% (5825) & 80.0\% (5368) & 94.3\% (1184) & 743.8 \\
+Ascertainment $-30\%$ & 38\% (18d / 0.68) & 100.0\% (1487) & 100.0\% (1303) & 78.6\% (3714) & 710.7 \\
+Ascertainment $-50\%$ & 75\% (16d / 0.50) & 100.0\% (2673) & 97.8\% (1868) & 81.7\% (3732) & 300.9 \\
+Ascertainment $-70\%$ & 100\% (4d / 0.31) & 100.0\% (3877) & 82.1\% (2843) & 81.2\% (3745) & 256.5 \\
+\bottomrule
+\end{tabular}}
+\end{table}

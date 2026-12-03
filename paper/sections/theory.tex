@@ -1,0 +1,41 @@
+\section{Theoretical Analysis: Regime-Switched Coverage, Freeze Latency, and Heterogeneous Lag Synergy}\label{sec:theory}
+
+Full proofs of Theorem~\ref{thm:switched-cov} and Propositions~\ref{prop:single-source}--\ref{prop:cusum-lag} appear in Appendix~\ref{S-app:proofs}.
+
+\subsection{Single-Source Withholding Impossibility and Dead-Day Detection Ceiling}\label{sec:th-withhold}
+
+\begin{proposition}[Single-source withholding breakdown vs.\ multi-source bridge]\label{prop:single-source}
+Consider a complete clinical reporting freeze over report dates $[S, S + L)$ ($r = 0$, $1 \le L < H$) where clinical inflow $I_c^{\mathrm{in}} = \sum_{d=0}^H Y_{c-d,d} = 0$ on $c \in [S, S+L-1]$ while true disease incidence evolves along $S_c = S_{S-1}\exp(g_c)$. Any purely clinical point predictor $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d} : t + d \le c\})$ with bounded zero-inflow completeness floor stays frozen or decays geometrically as $s_{c,0} \to 0$, accumulating worst-case log-error $|\log(S_c / \hat{S}_c^{\mathrm{clin}})| = \Omega(|g_c|)$. Conversely, under an exogenous wastewater log-ratio signal $w_c$ with log-elasticity $\beta$ and disturbance $e_{c} = \log(S_c / S_{S-1}) - \beta(w_c - w_{S-1})$, the multi-source wastewater-anchored predictor $\hat{S}_c^{\mathrm{ww}}$ eliminates systematic growth drift and incurs error strictly bounded by $|e_c|$.
+\end{proposition}
+
+\begin{proposition}[Weekday-gated dead-day inflow CUSUM latency]\label{prop:dead-cusum}
+Let $d_c = \mathbf{1}\{\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}\} \cdot \mathbf{1}\{I_c^{\mathrm{in}} < \delta_{\mathrm{tol}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})\}$ be the weekday-gated dead-day indicator and $C_c = \max(0, C_{c-1} + d_c - \kappa_{\mathrm{fr}})$ ($0 < \kappa_{\mathrm{fr}} < 1$, alarm threshold $h_{\mathrm{fr}} > 0$). Under any $r=0$ clinical freeze starting on date $S$, the detector switches cleanly into outage state $s_c = 1$ within at most
+\[
+  m_{\max} = \left\lceil \frac{h_{\mathrm{fr}}}{1 - \kappa_{\mathrm{fr}}} \right\rceil
+\]
+gated active-reporting weekdays after $S$, independent of epidemic amplitude, while remaining immune ($d_c \equiv 0$) on structurally zero-inflow weekends where $\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) < g_{\min}$.
+\end{proposition}
+
+\subsection{Finite-Sample Dual-Bank Switched Coverage Guarantee}\label{sec:th-dual}
+
+\begin{theorem}[Finite-sample miscoverage bound under causal regime-switched conformal banks]\label{thm:switched-cov}
+Consider the Dual-Bank controller over $c \in [1, T]$ issuing intervals $[L_c, U_c]$ from two disjoint causal conformal governors: $(q_{\mathrm{cl}, c}, \eta_0)$ active on healthy indices $\mathcal{T}_0 = \{c : s_c = 0\}$ with single-projection bounds $[q_{\min}, q_{\max}]$, and $(\alpha_{\mathrm{ww}, c}, \eta_1)$ updating the empirical quantile of $\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))$ on outage indices $\mathcal{T}_1 = \{c : s_c \neq 0\}$ with $\alpha_{\mathrm{ww}, c} \in [\alpha_{\min}, \alpha_{\max}]$. Under Gibbs--Cand\`es~\cite{gibbs2021adaptive} boundary-saturation conditions on each active bank (and letting $M_T = \sum_{c=2}^T \mathbf{1}\{s_c \neq s_{c-1}\}$ count regime transitions, $H_{\max} = H$ denote feedback delay, and $\epsilon_{\mathrm{tail}}$ bound post-horizon overflow residual drift $\mathbb{E}|S_c^{\mathrm{final}}/S_c^{(H)} - \exp(\hat{\tau}_c)|$):
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Within-regime horizon control:} On $\mathcal{T}_0$ and $\mathcal{T}_1$ against horizon outcomes $S_c^{(H)}$, regime-specific average miscoverage satisfies
+  \begin{align*}
+    \left|\frac{1}{|\mathcal{T}_0|} \sum_{c \in \mathcal{T}_0} (\mathrm{err}_c^{(H)} - \alpha)\right| &\le \frac{q_{\max}-q_{\min}}{\eta_0 |\mathcal{T}_0|} + \frac{2H + 1 + 2 M_T}{|\mathcal{T}_0|}, \\
+    \left|\frac{1}{|\mathcal{T}_1|} \sum_{c \in \mathcal{T}_1} (\mathrm{err}_c^{(H)} - \alpha)\right| &\le \frac{\alpha_{\max}-\alpha_{\min} + 2\eta_1}{\eta_1 |\mathcal{T}_1|} + \frac{2H + 1 + 2 M_T}{|\mathcal{T}_1|}.
+  \end{align*}
+  \item \textbf{Pooled asymptotic calibration:} Whenever regime switches are sublinear ($M_T = o(T)$), total horizon miscoverage converges at $O((M_T + H)/T)$, while empirical horizon-binned $\mathcal{B}_{\mathrm{ww}}(\Delta)$ tracks non-stationary outage variance instantaneously across regime transitions without forcing $\mathcal{B}_{\mathrm{cl}}$ to absorb unrepresentative outage shocks.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Heterogeneous-Lag Synergy Criterion in Multi-Source CUSUM}\label{sec:th-cusum}
+
+\begin{proposition}[When wastewater accelerates vs.\ degrades sequential resurgence detection]\label{prop:cusum-lag}
+Suppose standardized clinical and wastewater increments evolve under onset shift with lead difference $\ell = t_{\mathrm{cl}}^{\mathrm{rise}} - t_{\mathrm{ww}}^{\mathrm{rise}}$ ($\ell > 0$ indicates wastewater leads clinical) and post-onset SNR $(\mu_{\mathrm{ww}}, \mu_{\mathrm{cl}})$ over inter-epidemic noise variance normalized to $1$. Under classical Page/Lorden CUSUM asymptotics~\cite{page1954continuous,lorden1971procedures,tartakovsky2014sequential}:
+\begin{enumerate}[leftmargin=1.4em]
+  \item Fixed-weight fusion $z_c^{(w)} = \big((1-w)z_{\mathrm{cl},c} + w z_{\mathrm{ww},c}\big)/\sqrt{(1-w)^2 + w^2 + 2w(1-w)\rho}$ improves asymptotic Kullback--Leibler detection slope over clinical-only detection on $[t_{\mathrm{ww}}^{\mathrm{rise}}, t_{\mathrm{cl}}^{\mathrm{rise}})$ whenever $\ell > 0$ and $\mu_{\mathrm{ww}} > 0$.
+  \item Conversely, when clinical sentinel visits lead aggregate wastewater ($\ell < 0$, e.g., pediatric \texttt{RSV} consultations) or background wastewater SNR is low ($\mu_{\mathrm{ww}} / \sigma_{\mathrm{ww}} < \rho_{\mathrm{eff}} \mu_{\mathrm{cl}} / \sigma_{\mathrm{cl}}$), naive equal weighting ($w=0.5$) dilutes post-onset drift and increases detection delay; causal lag-adaptive weighting $w_c \propto \mathbf{1}\{\hat{r}_{\mathrm{lead},c} \ge \hat{r}_{\mathrm{lag},c}\}$ avoids dilution asymptotically.
+\end{enumerate}
+\end{proposition}

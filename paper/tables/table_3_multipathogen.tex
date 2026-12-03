@@ -1,0 +1,17 @@
+\begin{table}[!tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Multi-pathogen resurgence detection across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and US \texttt{SARS-CoV-2} at matched false-alarm rate ($\approx 3$ per $100$ inter-epidemic weeks). $L>0$ in cross-correlation means wastewater leads clinical counts; \texttt{LA-MS-CUSUM} adapts wastewater weight causally to channel lead/SNR.}
+\label{tab:multipathogen}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Pathogen (Span) & Clinical Stream & XCorr ($0/{+}1/{+}2$w) & \texttt{CL-CUSUM} & \texttt{WW-CUSUM} & Naive \texttt{MS} & \texttt{LA-MS-CUSUM} & Mean $w_{\mathrm{ww}}$ \\
+\midrule
+SARS-CoV-2 (2022-W09..2026-W48) & RKI COVID-19 hospitalisations & 0.93/0.95/0.95 & 5/5 (15.0w) & 5/5 (12.0w) & 4/5 (15.5w) & 4/5 (14.5w) & 0.80 \\
+Influenza A+B (2023-W48..2026-W47) & RKI IfSG influenza cases & 0.91/0.91/0.88 & 3/4 (7.0w) & 2/4 (2.5w) & 3/4 (6.0w) & 3/4 (3.0w) & 0.72 \\
+RSV A/B (2024-W33..2026-W47) & RKI ARE visits (ages 0--4) & 0.66/0.60/0.53 & 5/5 (9.0w) & 5/5 (5.0w) & 4/5 (7.5w) & 4/5 (8.5w) & 0.36 \\
+US SARS-CoV-2 (2022-01-01..2026-11-28) & US CDC NHSN admissions & 0.86/0.88/0.89 & 6/7 (8.0w) & 7/7 (8.0w) & 4/7 (8.0w) & 4/7 (8.5w) & 0.73 \\
+\bottomrule
+\end{tabular}}
+\end{table}
