@@ -6,30 +6,42 @@
 
 \section{Complete Mathematical Proofs}\label{app:proofs}
 
-\subsection*{Proof of Proposition~\ref{M-prop:single-source} (Withholding Breakdown vs.\ Multi-Source Bridge)}
+\subsection*{Proof of Proposition~\ref{M-prop:single-source} (Minimax Breakdown vs.\ Shrinkage Bridge)}
 \begin{proof}
-During a complete $r=0$ clinical reporting outage over report dates $[S, S+L)$, every cell $(t, d)$ satisfying $t + d \in [S, S+L)$ has $Y_{t,d} = 0$, so $I_c^{\mathrm{in}} = 0$ on $c \in [S, S+L-1]$. Hence $s_{c,0}$ receives zero fresh reports for $c \in [S, S+L-1]$, and any measurable deterministic predictor relying solely on $\{Y_{t,d} : t + d \le c\}$ cannot respond to growth $g_c = \log(S_c / S_{S-1})$ occurring during the outage window, producing $|\log(S_c / \hat{S}_c^{\mathrm{clin}})| = \Omega(|g_c|)$. Under the exogenous wastewater log-ratio signal satisfying $\log(S_c / S_{S-1}) = \beta(w_c - w_{S-1}) + e_c$, substituting $\hat{S}_c^{\mathrm{ww}} = S_{S-1}\exp(\beta(w_c - w_{S-1}))$ yields $|\log(S_c / \hat{S}_c^{\mathrm{ww}})| = |e_c|$ directly.
-\end{proof}
-
-\subsection*{Proof of Proposition~\ref{M-prop:dead-cusum} (Dead-Day Inflow CUSUM Latency Ceiling)}
-\begin{proof}
-Under $r=0$ complete withholding starting at $S$, every gated weekday ($\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}$) observes $I_c^{\mathrm{in}} = 0 < \delta_{\mathrm{tol}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})$, so $d_c = 1$. Because $C_{S-1} \ge 0$, after $m$ consecutive gated active weekdays inside $[S, S+L)$ we have $C \ge m(1 - \kappa_{\mathrm{fr}})$. Setting $m(1 - \kappa_{\mathrm{fr}}) \ge h_{\mathrm{fr}}$ guarantees $C > h_{\mathrm{fr}}$ (or crosses threshold) no later than $m_{\max} = \lceil h_{\mathrm{fr}} / (1 - \kappa_{\mathrm{fr}}) \rceil$ gated weekdays. Conversely, on any weekend where baseline median $\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) < g_{\min}$, the gate yields $d_c = 0$ deterministically and $C_c = \max(0, C_{c-1} - \kappa_{\mathrm{fr}}) \le C_{c-1}$, preventing weekend false alarms.
-\end{proof}
-
-\subsection*{Proof of Theorem~\ref{M-thm:switched-cov} (Finite-Sample Dual-Bank Switched Coverage)}
-\begin{proof}
-Work separately on each disjoint subsequence of issuance dates $\mathcal{T}_0 = \{c \in [1, T] : s_c = 0\}$ and $\mathcal{T}_1 = \{c \in [1, T] : s_c \neq 0\}$. Each regime governor updates only when settled feedback dates belong to that same regime, interrupted at most at regime boundary indices adjacent to transitions (contributing at most $2 M_T$ boundary-crossing partial updates plus at most $2H+1$ open horizon slots under delayed feedback~\cite{gibbs2021adaptive}). Applying the telescoping identity separately to the unclipped boundary-saturated surrogate of $q_{\mathrm{cl}, c}$ over $\mathcal{T}_0$ gives
+Because every observable cell prior to $S$ is identical under trajectories $S_c^{(1)}$ and $S_c^{(2)}$, and every arrival $Y_{t,d}$ with $t + d \in [S, S+L-1]$ equals $0$ deterministically under both trajectories, any measurable positive function $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d}: t+d \le c\})$ evaluates to the exact same output on $[S, S+L-1]$ for both trajectories. Applying the triangle inequality to $\log S_c^{(1)} - \log S_c^{(2)} = g_c^{(1)} - g_c^{(2)}$ gives
 \[
-  \left|\sum_{c \in \mathcal{T}_0}(\mathrm{err}_c^{(H)} - \alpha)\right| \le \frac{q_{\max} - q_{\min}}{\eta_0} + 2H + 1 + 2 M_T,
+  \max_{j \in \{1,2\}} \big|\log(S_c^{(j)} / \hat{S}_c^{\mathrm{clin}})\big| \;\ge\; \frac{1}{2}\Big(\big|\log(S_c^{(1)} / \hat{S}_c^{\mathrm{clin}})\big| + \big|\log(S_c^{(2)} / \hat{S}_c^{\mathrm{clin}})\big|\Big) \;\ge\; \frac{1}{2}\big|g_c^{(1)} - g_c^{(2)}\big|.
 \]
-and dividing by $|\mathcal{T}_0|$ gives Part 1 for $\mathcal{T}_0$. Identically, on $\mathcal{T}_1$, the $\alpha_{\mathrm{ww},c}$ update obeys $|\alpha_{\mathrm{ww}, c_{\mathrm{end}}} - \alpha_{\mathrm{ww}, c_{\mathrm{start}}}| \le \alpha_{\max} - \alpha_{\min} + 2\eta_1$; telescoping over $\mathcal{T}_1$ yields Part 1 for $\mathcal{T}_1$. Summing both bounds and dividing by $T = |\mathcal{T}_0| + |\mathcal{T}_1|$ yields $|\frac{1}{T}\sum_{c=1}^T(\mathrm{err}_c^{(H)} - \alpha)| = O((M_T + H)/T) \to 0$ whenever $M_T = o(T)$.
+For the multi-source bridge under $c_{\mathrm{anc}} = S - 1$ and $|\Delta w_c| \le 1.2$, we have $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$ and $S_c = S_{S-1}\exp(\beta^\star\ln(10)\Delta w_c + e_c)$. By the triangle inequality,
+\[
+  \big|\log \hat{S}_c^{\mathrm{ww}} - \log S_c\big|
+  \le \big|\log(\hat{S}_c^{\mathrm{ww}} / \hat{S}_c^{\mathrm{rel}})\big| + \big|\log \hat{S}_c^{\mathrm{rel}} - \log S_c\big|,
+\]
+and expanding $\log \hat{S}_c^{\mathrm{rel}} - \log S_c = \log(\hat{S}_{\mathrm{anc}}/S_{S-1}) + (\hat{\beta}_c - \beta^\star)\ln(10)\Delta w_c - e_c$ yields the stated bound.
 \end{proof}
 
-\subsection*{Proof of Proposition~\ref{M-prop:cusum-lag} (Heterogeneous-Lag CUSUM Synergy)}
+\subsection*{Proof of Proposition~\ref{M-prop:dead-cusum} (Weekend-Paused Dead-Day CUSUM Ceiling)}
 \begin{proof}
-By standard Lorden/Tartakovsky quickest-detection asymptotics~\cite{lorden1971procedures,tartakovsky2014sequential}, a one-sided Gaussian CUSUM calibrated to false-alarm rate $\gamma$ achieves expected detection delay asymptotically equal to $|\log \gamma| / I$, where $I = \frac{1}{2}\mu_{\mathrm{post}}^2$ is the post-change Kullback--Leibler divergence of the standardized test increment. When wastewater leads clinical rise ($\ell > 0$), over $[t_{\mathrm{ww}}^{\mathrm{rise}}, t_{\mathrm{cl}}^{\mathrm{rise}})$ we have $\mathbb{E}[z_{\mathrm{cl}}] = 0$ whereas $\mathbb{E}[z_c^{(w)}] = w\mu_{\mathrm{ww}} / \sqrt{(1-w)^2 + w^2 + 2w(1-w)\rho} > 0$, strictly reducing delay relative to clinical-only ($I_{\mathrm{cl}} = 0$ before $t_{\mathrm{cl}}^{\mathrm{rise}}$). Conversely, after clinical onset if clinical leads ($\ell < 0$), $z_{\mathrm{ww}}$ remains at $\mathbb{E}[z_{\mathrm{ww}}] = 0$ while clinical already has $\mu_{\mathrm{cl}} > 0$; hence for $w=0.5$ the fused drift is $\frac{0.5\mu_{\mathrm{cl}}}{\sqrt{0.5(1+\rho)}} < \mu_{\mathrm{cl}}$ whenever $\mu_{\mathrm{cl}} / \mu_{\mathrm{ww}}$ dominates or $\rho > -0.5$, strictly inflating asymptotic delay unless weighted down by causal lag detection.
+Under complete $r=0$ withholding from $S$ onward (inclusive of $S$), every arrival $Y_{t,d}$ landing inside $[S, S+L)$ is $0$, so $I_c^{\mathrm{in}} = 0$ on all $c \in [S, S+L-1]$. Consequently, on any ungated day ($G_c = 0$), $r_c = 0$ because $I_c^{\mathrm{in}} = 0 < \max(1, \rho_{\mathrm{rec}}\mathrm{med}_{\mathrm{wk}})$, leaving $C_c = C_{c-1}$ unchanged across weekends and low-volume holidays (so Friday blackouts retain Friday's increment). On every gated active weekday ($G_c = 1$), $I_c^{\mathrm{in}} = 0 < \delta_{\mathrm{tol}}\mathrm{med}_{\mathrm{wk}}$ gives $d_c = 1$, advancing $C_c = C_{c-1} + 1 - \kappa_{\mathrm{fr}}$. Because $C_{S-1} \ge 0$, after $m$ gated weekdays in $[S, S+L)$ we have $C \ge m(1 - \kappa_{\mathrm{fr}})$. Choosing $m = \lceil h_{\mathrm{fr}} / (1 - \kappa_{\mathrm{fr}}) \rceil$ guarantees $m(1 - \kappa_{\mathrm{fr}}) \ge h_{\mathrm{fr}}$, triggering $C_c \ge h_{\mathrm{fr}}$ (including exact integer ratios $h_{\mathrm{fr}}/(1-\kappa_{\mathrm{fr}})$). On non-outage weekends where $G_c = 0$, $d_c \equiv 0$ so $C_c$ never increases.
 \end{proof}
 
+\subsection*{Proof of Theorem~\ref{M-thm:switched-cov} (Projected Dual-Bank Switched Coverage)}
+\begin{proof}
+Fix a regime $k \in \{0, 1\}$. Partition $\mathcal{T}_k$ into two disjoint sets: $\mathcal{S}_k$, the set of issuances that settle on or before horizon cutoff $T$ (which contains every $t \in \mathcal{T}_k$ with $t \le T - H$, plus any healthy index $t \in \mathcal{T}_0 \cap (T - H, T]$ that triggers early via partial exceedance $p_{t,\ell} > U_t^{(H)}$), and $\mathcal{U}_k = \mathcal{T}_k \setminus \mathcal{S}_k \subseteq \mathcal{T}_k \cap (T - H, T]$, which has not yet matured by $T$. Every $t \in \mathcal{S}_k$ updates its issuance bank $\alpha_k$ exactly once with exact realized two-sided error $\mathrm{err}_t^{(H)} \in \{0, 1\}$, whereas $|\mathcal{U}_k| \le \min(H, |\mathcal{T}_k|)$ and each unsettled slot contributes $|\mathrm{err}_t^{(H)} - \alpha| \le 1$.
+
+Order the settled issuances $\mathcal{S}_k$ sequentially by update event $j = 1, \dots, |\mathcal{S}_k|$ (handling multiple updates on the same calendar day in sequential order). By definition of per-update projection slack $\xi_{k, j} = \alpha_{k,\mathrm{after}}^{(j)} - (\alpha_{k,\mathrm{before}}^{(j)} + \eta_k(\alpha - \mathrm{err}_{t_j}^{(H)}))$, rearranging gives
+\[
+  \mathrm{err}_{t_j}^{(H)} - \alpha = \frac{\alpha_{k,\mathrm{before}}^{(j)} - \alpha_{k,\mathrm{after}}^{(j)} + \xi_{k,j}}{\eta_k}.
+\]
+Summing over $j = 1, \dots, |\mathcal{S}_k|$ telescopes the state transitions completely into $\alpha_{k,0} - \alpha_{k,|\mathcal{S}_k|}$, which has magnitude at most $\alpha_{\max} - \alpha_{\min}$ since $\alpha_{k,0}$ and all clipped states lie in $[\alpha_{\min}, \alpha_{\max}]$, while $\sum_{j=1}^{|\mathcal{S}_k|} |\xi_{k,j}| \le \sum_{c=1}^T \Xi_{k,c}$. Adding at most $\min(H, |\mathcal{T}_k|)$ unsettled indices in $\mathcal{U}_k$ and dividing by $|\mathcal{T}_k|$ gives Eq.~\eqref{M-eq:dual-bound}. Summing $|\sum_{c \in \mathcal{T}_k}(\mathrm{err}_c^{(H)} - \alpha)|$ over $k \in \{0, 1\}$ and dividing by $T = |\mathcal{T}_0| + |\mathcal{T}_1|$ yields the pooled bound.
+\end{proof}
+
+\subsection*{Proof of Proposition~\ref{M-prop:cusum-lag} (Shrinkage Elasticity Bridge MSE)}
+\begin{proof}
+Write $\Delta_d Y = \beta^\star Z + \varepsilon$ where $Z = \ln(10)\Delta_d w$, $\mathbb{E}[Z] = 0$, $\mathrm{Var}(Z) = \sigma_w^2$, $\mathbb{E}[\varepsilon \mid Z] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$. Under a fixed elasticity $\hat{\beta}$, prediction MSE against $\Delta_d Y$ equals $\mathbb{E}[(\hat{\beta} Z - \beta^\star Z - \varepsilon)^2] = (\hat{\beta} - \beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Flat clinical holding ($\hat{\beta} = 0$) incurs MSE $(\beta^\star)^2 \sigma_w^2 + \sigma_\varepsilon^2$. Subtracting yields $\mathrm{MSE}(0) - \mathrm{MSE}(\hat{\beta}) = \hat{\beta}(2\beta^\star - \hat{\beta})\sigma_w^2$. Setting $\hat{\beta} = 1$ gives dominance iff $2\beta^\star > 1$. Setting the ridge-shrunk slope $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda} > 0$ reduces $2\beta^\star > \hat{\beta}_\lambda$ directly to $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$, which holds strictly for all $\lambda > 0$ and $\beta^\star > 0$ with positive MSE reduction $(\beta^\star)^2 \sigma_w^2 \frac{\sigma_w^2(\sigma_w^2 + 2\lambda)}{(\sigma_w^2 + \lambda)^2} > 0$.
+\end{proof}
+
+\FloatBarrier
 \section{Extended Sensitivity Tables}\label{app:tables}
 
 \input{tables/table_s1_related_work}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-End-to-end reproducibility entry point for Track 3 (`multisource-ww-surveillance`).
+End-to-end reproducibility entry point for `multisource-ww-surveillance`.
 
 Steps executed:
   1. Verify SHA-256 checksums of all staged datasets against `data/data_manifest.json`.
@@ -46,7 +46,7 @@ def verify_manifest() -> None:
 
 
 def run_step(label: str, cmd: list[str]) -> None:
-    print(f"\n=== {label} ===")
+    print(f"\n=== {label} ===", flush=True)
     res = subprocess.run(cmd, cwd=ROOT)
     if res.returncode != 0:
         raise RuntimeError(f"{label} failed with exit code {res.returncode}")
@@ -54,15 +54,15 @@ def run_step(label: str, cmd: list[str]) -> None:
 
 def main() -> None:
     skip_exp = "--skip-experiments" in sys.argv
-    print("=== Step 1: Data Integrity (SHA-256 Manifest Verification) ===")
+    print("=== Step 1: Data Integrity (SHA-256 Manifest Verification) ===", flush=True)
     verify_manifest()
     run_step("Step 2: Causality & Dual-Bank Unit Tests", [sys.executable, "-B", "tests/test_multisource.py"])
     if not skip_exp:
         run_step("Step 3: Full 4-Suite Formal Experiments", [sys.executable, "-B", "experiments/run_all_experiments.py"])
     else:
-        print("\n=== Step 3: Skipped experiments (--skip-experiments) ===")
+        print("\n=== Step 3: Skipped experiments (--skip-experiments) ===", flush=True)
     run_step("Step 4: Paper Numbers & Artifact Consistency Audit", [sys.executable, "-B", "code/verify_paper_numbers.py"])
-    print("\nALL REPRODUCIBILITY CHECKS PASSED.")
+    print("\nALL REPRODUCIBILITY CHECKS PASSED.", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,18 +1,18 @@
 \begin{table}[!tbp]
 \centering\footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\caption{External United States replication (CDC NWSS SARS-CoV-2 wastewater + CDC NHSN weekly hospital admissions, $2022$--$2026$, $257$ weeks) across National \texttt{USA} and $17$ pooled US states under reporting freezes and $-50\%$ ascertainment drops.}
+\setlength{\tabcolsep}{2.6pt}
+\caption{External United States replication (CDC NWSS SARS-CoV-2 wastewater at $1$\,w publication lag + CDC NHSN weekly hospital admissions, $2022$--$2026$, $257$ weeks) across National \texttt{USA} and $17$ pooled states. Cells report $90\%$ coverage (RMSE / log-ratio error).}
 \label{tab:us_external}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llrrr@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-US Panel & Outage Scenario & \texttt{CL-Hold} & \texttt{WW-Only} & \texttt{MS-Conformal} \\
+US Panel & Outage Scenario & \texttt{CL-Hold} & \texttt{WW-Only} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} \\
 \midrule
-USA National & 2w Freeze ($r=0$) & 92.9\% (1578, 0.08) & 78.6\% (4203, 0.49) & 92.9\% (751, 0.10) \\
-USA National & 4w Freeze ($r=0$) & 96.4\% (2588, 0.13) & 82.1\% (4419, 0.48) & 89.3\% (987, 0.12) \\
-USA National & $-50\%$ Ascertainment & 10.7\% (5612, 0.69) & 82.1\% (4419, 0.48) & 89.3\% (987, 0.12) \\
-17 US States & 2w Freeze (pooled) & 85.9\% (86, 0.20) & 81.6\% (243, 0.62) & 83.8\% (147, 0.27) \\
-17 US States & 4w Freeze (pooled) & 89.7\% (143, 0.25) & 81.8\% (255, 0.60) & 86.3\% (169, 0.30) \\
+USA National & 2w Freeze ($r=0$) & 92.9\% (1{,}578/0.08) & 64.3\% (4{,}704/0.49) & 92.9\% (809/0.08) & 92.9\% (809/0.08) \\
+USA National & 4w Freeze ($r=0$) & 96.4\% (2{,}588/0.13) & 64.3\% (5{,}036/0.50) & 96.4\% (1{,}089/0.09) & 96.4\% (1{,}089/0.09) \\
+USA National & $-50\%$ Ascertainment & 17.9\% (5{,}612/0.69) & 64.3\% (4{,}985/0.48) & 85.7\% (5{,}382/0.34) & 96.4\% (1{,}089/0.09) \\
+17 US States & 2w Freeze (pooled) & 85.9\% (86/0.20) & 82.9\% (250/0.64) & 85.0\% (73/0.19) & 85.0\% (73/0.19) \\
+17 US States & 4w Freeze (pooled) & 89.7\% (143/0.25) & 82.3\% (272/0.65) & 88.5\% (106/0.21) & 88.5\% (106/0.21) \\
 \bottomrule
 \end{tabular}}
 \end{table}

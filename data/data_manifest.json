@@ -2,8 +2,8 @@
   "datasets": {
     "de_multisource_triangles": {
       "file": "data/de_multisource_triangles.npz",
-      "sha256": "57d813a6348fc6b8f2fa216a2d9a4be3398a342074e21f91b4115cc4b0bc560a",
-      "n_ww_weeks": 259,
+      "sha256": "bf67c509b18f3b4b95be82d22016ae7a07a7659755112b27676b5d1f137bbfda",
+      "n_ww_weeks": 260,
       "span": "2021-11-24..2026-11-25"
     },
     "us_cdc_multisource": {

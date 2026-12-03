@@ -1,17 +1,17 @@
 \begin{table}[!tbp]
 \centering\footnotesize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Multi-pathogen resurgence detection across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and US \texttt{SARS-CoV-2} at matched false-alarm rate ($\approx 3$ per $100$ inter-epidemic weeks). $L>0$ in cross-correlation means wastewater leads clinical counts; \texttt{LA-MS-CUSUM} adapts wastewater weight causally to channel lead/SNR.}
+\caption{Multi-pathogen wastewater-clinical lead profiles and causal $4$-week clinical freeze bridging ($1$\,w wastewater lag, zero in-sample tuning) across German \texttt{SARS-CoV-2}, \texttt{Influenza A+B}, \texttt{RSV A/B}, and US \texttt{SARS-CoV-2}. Forecast cells report $90\%$ coverage (RMSE / log-ratio error).}
 \label{tab:multipathogen}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Pathogen (Span) & Clinical Stream & XCorr ($0/{+}1/{+}2$w) & \texttt{CL-CUSUM} & \texttt{WW-CUSUM} & Naive \texttt{MS} & \texttt{LA-MS-CUSUM} & Mean $w_{\mathrm{ww}}$ \\
+Pathogen (Span) & Clinical Stream & XCorr ($-2/0/{+}2$w) & \texttt{CL-Hold} & \texttt{WW-Only} & \texttt{MS-Conformal} & \texttt{Oracle-Switch} & Mean $\hat{\beta}$ \\
 \midrule
-SARS-CoV-2 (2022-W09..2026-W48) & RKI COVID-19 hospitalisations & 0.93/0.95/0.95 & 5/5 (15.0w) & 5/5 (12.0w) & 4/5 (15.5w) & 4/5 (14.5w) & 0.80 \\
-Influenza A+B (2023-W48..2026-W47) & RKI IfSG influenza cases & 0.91/0.91/0.88 & 3/4 (7.0w) & 2/4 (2.5w) & 3/4 (6.0w) & 3/4 (3.0w) & 0.72 \\
-RSV A/B (2024-W33..2026-W47) & RKI ARE visits (ages 0--4) & 0.66/0.60/0.53 & 5/5 (9.0w) & 5/5 (5.0w) & 4/5 (7.5w) & 4/5 (8.5w) & 0.36 \\
-US SARS-CoV-2 (2022-01-01..2026-11-28) & US CDC NHSN admissions & 0.86/0.88/0.89 & 6/7 (8.0w) & 7/7 (8.0w) & 4/7 (8.0w) & 4/7 (8.5w) & 0.73 \\
+SARS-CoV-2 (2022-W09..2026-W48) & RKI COVID-19 hospitalizations & 0.88/0.93/0.95 & 60.7\% (800/0.54) & 64.3\% (2{,}003/0.66) & 96.4\% (533/0.26) & 96.4\% (533/0.26) & 0.56 \\
+Influenza A+B (2023-W48..2026-W47) & RKI IfSG influenza cases & 0.85/0.91/0.88 & 75.0\% (5{,}124/0.65) & 75.0\% (137{,}828/1.06) & 71.4\% (16{,}461/0.46) & 71.4\% (16{,}461/0.46) & 1.05 \\
+RSV A/B (2024-W33..2026-W47) & RKI ARE visits (ages 0--4) & 0.69/0.66/0.53 & 92.9\% (917/0.19) & 75.0\% (883/0.25) & 92.9\% (1{,}115/0.20) & 92.9\% (1{,}115/0.20) & 0.11 \\
+US SARS-CoV-2 (2022-01-01..2026-11-28) & US CDC NHSN admissions & 0.78/0.86/0.89 & 96.4\% (3{,}083/0.21) & 64.3\% (5{,}783/0.48) & 100.0\% (1{,}228/0.09) & 100.0\% (1{,}228/0.09) & 0.57 \\
 \bottomrule
 \end{tabular}}
 \end{table}

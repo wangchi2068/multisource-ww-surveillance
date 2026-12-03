@@ -4,7 +4,7 @@
   \PackageError{ms-ww-supp}{XeLaTeX is required}{Run xelatex.}
 \fi
 \usepackage{fontspec}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \usepackage{graphicx}
 \usepackage{amsmath,amssymb,amsthm,amsfonts}
 \usepackage[a4paper, margin=0.88in]{geometry}
@@ -37,8 +37,4 @@
 \input{sections/appendix_proofs}
 
 \FloatBarrier
-\clearpage
-\bibliographystyle{unsrtnat}
-\bibliography{references}
-
 \end{document}

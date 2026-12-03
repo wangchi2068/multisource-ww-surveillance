@@ -4,7 +4,7 @@
   \PackageError{ms-ww}{XeLaTeX is required}{Run xelatex.}
 \fi
 \usepackage{fontspec}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \usepackage{graphicx}
 \usepackage{amsmath,amssymb,amsthm,amsfonts}
 \usepackage[a4paper, margin=0.88in]{geometry}
@@ -28,7 +28,7 @@
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
 
-\title{\textbf{Dual-Bank Multi-Source Conformal Nowcasting and Lag-Adaptive Resurgence Detection under Clinical Reporting Outages}}
+\title{\textbf{Dual-Bank Multi-Source Conformal Nowcasting under Clinical Reporting Outages and Ascertainment Collapses}}
 \author{Chi Wang\thanks{Correspondence: repository \url{https://github.com/wangchi2068/multisource-ww-surveillance}. Independent research; no external grant funding.}}
 \date{December 2026}
 

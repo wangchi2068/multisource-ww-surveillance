@@ -1,22 +1,18 @@
-"""Multi-source wastewater + clinical surveillance research prototype (Route 3).
+"""Dual-bank multi-source conformal nowcasting and lag-adaptive surveillance package.
 
 Modules
 -------
-``data_loader``  parse the four public RKI sources and build causal weekly alignment
-``triangle``     causal delay-completeness chain ladder + 7-day observable sums
-``ww_features``  strictly causal wastewater features (trailing MA / 14 d growth)
-``ww_cl``        wastewater-assisted clinical nowcast (causal rolling ridge, residual space)
-``ms_et_aci``    freeze-resilient multi-source conformal controller
-``ms_cusum``     multi-pathogen fused quickest resurgence detection
-``metrics``      pinball / coverage / RMSE / lead-time utilities
+``data_loader``      Parse RKI / AMELAG / US CDC NWSS+NHSN surveillance archives
+``ww_features``      Strictly causal trailing wastewater features (smoothed log load & slope)
+``models``           Chain ladder, WW-CL residual blend, monitors, and Dual-Bank MS-Conformal
+``stats_bootstrap``  Circular moving-block and episode-clustered paired bootstrap CIs
+``metrics``          Pinball loss, empirical coverage, RMSE, MAE, and log-ratio error
 """
 
 __all__ = [
     "data_loader",
-    "triangle",
-    "ww_features",
-    "ww_cl",
-    "ms_et_aci",
-    "ms_cusum",
     "metrics",
+    "models",
+    "stats_bootstrap",
+    "ww_features",
 ]

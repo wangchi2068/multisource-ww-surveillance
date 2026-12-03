@@ -1,18 +1,21 @@
 \begin{table}[!tbp]
 \centering\footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\caption{Comparison with closest multi-source surveillance, online conformal prediction, and sequential change-point methods.}
+\setlength{\tabcolsep}{2.5pt}
+\caption{Comparison against related multi-source conformal, switching conformal, delayed-feedback ACI, and epidemiological nowcasting literature.}
 \label{tab:s1_related}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllll@{}}
 \toprule
-Work & Data Channels & Outage/Freeze Robust & Conformal Dual-Bank & Multi-Pathogen Lag-Adapt \\
+Work & Data Structure & Delayed Right-Truncation & Outage / Freeze Bank & Multi-Country Empirical \\
 \midrule
-H\"ohle \& an der Heiden (2014) & Single clinical triangle & No & No & No \\
-Peccia et al.\ (2020) / Huisman (2022) & Wastewater RNA $\to R_t$ & Point correlation & No & No \\
-Gibbs \& Cand\`es (2021, 2024) & Single exchangeable/drift & Single-stream & No (single bank) & No \\
-El Halabi \& Brandt (2026) & Delayed single feedback & Blind during $\tau$ & No & No \\
-\textbf{MS-Conformal / LA-CUSUM (ours)} & \textbf{Wastewater + Clinical triangle} & \textbf{Yes ($\mathcal{B}_{\mathrm{ww}}(\Delta)$)} & \textbf{Yes} & \textbf{Yes (DE + US)} \\
+H\"ohle \& an der Heiden (2014) & Single clinical triangle & Yes (Bayesian) & No & Germany \\
+Peccia (2020) / Huisman (2022) & Wastewater RNA $\to R_t$ & No conformal intervals & Point correlation & Local \\
+Gibbs \& Cand\`es (2021, 2024) & General non-exchangeable & No ($H=0$) & Single conformal bank & Benchmark \\
+Liu et al.\ (ICML 2024) & Cross-sectional multi-source & No (i.i.d.\ cross-section) & Static weighting & Synthetic / clinical \\
+Lu et al.\ (2025) $\mathrm{DS}^3\mathrm{M}$ & Single-stream switching SSM & No ($H=0$) & Single ACI wrapper & Generic TS \\
+Ma et al.\ (2026) \texttt{ABF-T-GLCP} & Multivariate gated TS & No ($H=0$) & No clinical outage bank & Generic TS \\
+El Halabi \& Brandt (2026) & Delayed single stream & Fixed $\tau$-step & Blind during outage & Synthetic / energy \\
+\textbf{MS-Conformal (ours)} & \textbf{Raw WW + Clinical triangle} & \textbf{Yes ($H$-day + PureTail)} & \textbf{Yes ($\mathcal{B}_{\mathrm{ww}}(\Delta)$ + CUSUM)} & \textbf{DE (Nat.+16 St.) \& US (Nat.+17 St.)} \\
 \bottomrule
 \end{tabular}}
 \end{table}

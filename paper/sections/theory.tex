@@ -1,41 +1,60 @@
-\section{Theoretical Analysis: Regime-Switched Coverage, Freeze Latency, and Heterogeneous Lag Synergy}\label{sec:theory}
+\section{Theoretical Analysis: Outage Identifiability, Switched Coverage, and Bridge Synergy}\label{sec:theory}
 
-Full proofs of Theorem~\ref{thm:switched-cov} and Propositions~\ref{prop:single-source}--\ref{prop:cusum-lag} appear in Appendix~\ref{S-app:proofs}.
+Complete proofs of Theorem~\ref{thm:switched-cov} and Propositions~\ref{prop:single-source}--\ref{prop:cusum-lag} appear in Appendix~\ref{S-app:proofs}.
 
-\subsection{Single-Source Withholding Impossibility and Dead-Day Detection Ceiling}\label{sec:th-withhold}
+\subsection{Single-Source Withholding Impossibility and Paused-CUSUM Latency}\label{sec:th-withhold}
 
-\begin{proposition}[Single-source withholding breakdown vs.\ multi-source bridge]\label{prop:single-source}
-Consider a complete clinical reporting freeze over report dates $[S, S + L)$ ($r = 0$, $1 \le L < H$) where clinical inflow $I_c^{\mathrm{in}} = \sum_{d=0}^H Y_{c-d,d} = 0$ on $c \in [S, S+L-1]$ while true disease incidence evolves along $S_c = S_{S-1}\exp(g_c)$. Any purely clinical point predictor $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d} : t + d \le c\})$ with bounded zero-inflow completeness floor stays frozen or decays geometrically as $s_{c,0} \to 0$, accumulating worst-case log-error $|\log(S_c / \hat{S}_c^{\mathrm{clin}})| = \Omega(|g_c|)$. Conversely, under an exogenous wastewater log-ratio signal $w_c$ with log-elasticity $\beta$ and disturbance $e_{c} = \log(S_c / S_{S-1}) - \beta(w_c - w_{S-1})$, the multi-source wastewater-anchored predictor $\hat{S}_c^{\mathrm{ww}}$ eliminates systematic growth drift and incurs error strictly bounded by $|e_c|$.
+\begin{proposition}[Minimax withholding breakdown vs.\ shrinkage wastewater bridge]\label{prop:single-source}
+Consider a complete clinical reporting freeze over report dates $[S, S + L)$ ($r = 0$, $1 \le L < H$) where observed arrivals satisfy $Y_{t,d} = 0$ for all $t + d \in [S, S+L-1]$, and consider any two positive incidence trajectories $S_c^{(1)} = S_{S-1}\exp(g_c^{(1)})$ and $S_c^{(2)} = S_{S-1}\exp(g_c^{(2)})$ ($S_{S-1} > 0$) that agree identically on all prior observations $\{Y_{t,d} : t + d < S\}$. For every $c \in [S, S + L - 1]$, any positive deterministic clinical-only estimator $\hat{S}_c^{\mathrm{clin}} = F(\{Y_{t,d} : t + d \le c\}) > 0$ incurs worst-case log-error
+\[
+  \sup_{j \in \{1,2\}} \big|\log(S_c^{(j)} / \hat{S}_c^{\mathrm{clin}})\big| \;\ge\; \frac{1}{2}\big|g_c^{(1)} - g_c^{(2)}\big|.
+\]
+Conversely, suppose $c_{\mathrm{anc}} = S - 1$, $|\Delta w_c| := |w_c - w_{c_{\mathrm{anc}}}| \le 1.2$, and true incidence satisfies $\log S_c - \log S_{c_{\mathrm{anc}}} = \beta^{\star}\ln(10)\,\Delta w_c + e_c$ under exogenous wastewater logs $w_c$. Writing $\hat{S}_c^{\mathrm{rel}} = \hat{S}_{\mathrm{anc}}\,10^{\hat{\beta}_c \Delta w_c}$, Eq.~\eqref{eq:ww-bridge} eliminates systematic growth drift up to anchor, elasticity, and $25\%$ level-ridge errors:
+\[
+  \big|\log \hat{S}_c^{\mathrm{ww}} - \log S_c\big| \le |e_c| + \big|\log(\hat{S}_{\mathrm{anc}}/S_{S-1})\big| + |\hat{\beta}_c - \beta^\star|\ln(10)|\Delta w_c| + \big|\log(\hat{S}_c^{\mathrm{ww}}/\hat{S}_c^{\mathrm{rel}})\big|.
+\]
 \end{proposition}
 
-\begin{proposition}[Weekday-gated dead-day inflow CUSUM latency]\label{prop:dead-cusum}
-Let $d_c = \mathbf{1}\{\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}\} \cdot \mathbf{1}\{I_c^{\mathrm{in}} < \delta_{\mathrm{tol}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})\}$ be the weekday-gated dead-day indicator and $C_c = \max(0, C_{c-1} + d_c - \kappa_{\mathrm{fr}})$ ($0 < \kappa_{\mathrm{fr}} < 1$, alarm threshold $h_{\mathrm{fr}} > 0$). Under any $r=0$ clinical freeze starting on date $S$, the detector switches cleanly into outage state $s_c = 1$ within at most
+\begin{proposition}[Weekend-paused dead-day inflow CUSUM latency ceiling]\label{prop:dead-cusum}
+Let $G_c = \mathbf{1}\{\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) \ge g_{\min}\}$, $d_c = G_c\,\mathbf{1}\{I_c^{\mathrm{in}} < \delta_{\mathrm{tol}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}})\}$, and $r_c = (1 - G_c)\,\mathbf{1}\{I_c^{\mathrm{in}} \ge \max(1, \rho_{\mathrm{rec}}\,\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}))\}$. Suppose the CUSUM obeys
+\[
+  C_c =
+  \begin{cases}
+    \max(0, C_{c-1} + d_c - \kappa_{\mathrm{fr}}), & G_c = 1, \\
+    \max(0, C_{c-1} - \kappa_{\mathrm{fr}}), & G_c = 0 \text{ and } r_c = 1, \\
+    C_{c-1}, & G_c = 0 \text{ and } r_c = 0,
+  \end{cases}
+\]
+firing at $C_c \ge h_{\mathrm{fr}}$ ($0 < \kappa_{\mathrm{fr}} < 1$). Assuming pre-freeze healthy baseline ($s_{S-1} = 0$, $\ge 5$ prior weeks of weekday history), under any $r = 0$ freeze from $S$ onward (inclusive of $S$), zero-inflow weekends pause $C_c$ unchanged, so even Friday blackouts trigger $s_c = 1$ within at most
 \[
   m_{\max} = \left\lceil \frac{h_{\mathrm{fr}}}{1 - \kappa_{\mathrm{fr}}} \right\rceil
 \]
-gated active-reporting weekdays after $S$, independent of epidemic amplitude, while remaining immune ($d_c \equiv 0$) on structurally zero-inflow weekends where $\mathrm{med}_{\mathrm{wk}}(I_c^{\mathrm{in}}) < g_{\min}$.
+gated active-reporting weekdays from $S$ onward (inclusive of exact integer ratios $h_{\mathrm{fr}}/(1-\kappa_{\mathrm{fr}})$), while $d_c \equiv 0$ on weekends guarantees weekend-pause immunity.
 \end{proposition}
 
-\subsection{Finite-Sample Dual-Bank Switched Coverage Guarantee}\label{sec:th-dual}
+\subsection{Finite-Sample Projected Dual-Bank Switched Coverage Guarantee}\label{sec:th-dual}
 
-\begin{theorem}[Finite-sample miscoverage bound under causal regime-switched conformal banks]\label{thm:switched-cov}
-Consider the Dual-Bank controller over $c \in [1, T]$ issuing intervals $[L_c, U_c]$ from two disjoint causal conformal governors: $(q_{\mathrm{cl}, c}, \eta_0)$ active on healthy indices $\mathcal{T}_0 = \{c : s_c = 0\}$ with single-projection bounds $[q_{\min}, q_{\max}]$, and $(\alpha_{\mathrm{ww}, c}, \eta_1)$ updating the empirical quantile of $\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))$ on outage indices $\mathcal{T}_1 = \{c : s_c \neq 0\}$ with $\alpha_{\mathrm{ww}, c} \in [\alpha_{\min}, \alpha_{\max}]$. Under Gibbs--Cand\`es~\cite{gibbs2021adaptive} boundary-saturation conditions on each active bank (and letting $M_T = \sum_{c=2}^T \mathbf{1}\{s_c \neq s_{c-1}\}$ count regime transitions, $H_{\max} = H$ denote feedback delay, and $\epsilon_{\mathrm{tail}}$ bound post-horizon overflow residual drift $\mathbb{E}|S_c^{\mathrm{final}}/S_c^{(H)} - \exp(\hat{\tau}_c)|$):
-\begin{enumerate}[leftmargin=1.4em]
-  \item \textbf{Within-regime horizon control:} On $\mathcal{T}_0$ and $\mathcal{T}_1$ against horizon outcomes $S_c^{(H)}$, regime-specific average miscoverage satisfies
-  \begin{align*}
-    \left|\frac{1}{|\mathcal{T}_0|} \sum_{c \in \mathcal{T}_0} (\mathrm{err}_c^{(H)} - \alpha)\right| &\le \frac{q_{\max}-q_{\min}}{\eta_0 |\mathcal{T}_0|} + \frac{2H + 1 + 2 M_T}{|\mathcal{T}_0|}, \\
-    \left|\frac{1}{|\mathcal{T}_1|} \sum_{c \in \mathcal{T}_1} (\mathrm{err}_c^{(H)} - \alpha)\right| &\le \frac{\alpha_{\max}-\alpha_{\min} + 2\eta_1}{\eta_1 |\mathcal{T}_1|} + \frac{2H + 1 + 2 M_T}{|\mathcal{T}_1|}.
-  \end{align*}
-  \item \textbf{Pooled asymptotic calibration:} Whenever regime switches are sublinear ($M_T = o(T)$), total horizon miscoverage converges at $O((M_T + H)/T)$, while empirical horizon-binned $\mathcal{B}_{\mathrm{ww}}(\Delta)$ tracks non-stationary outage variance instantaneously across regime transitions without forcing $\mathcal{B}_{\mathrm{cl}}$ to absorb unrepresentative outage shocks.
-\end{enumerate}
+\begin{theorem}[Finite-sample miscoverage bound under projected Dual-Bank ACI]\label{thm:switched-cov}
+Consider the Dual-Bank controller over $c \in [1, T]$ issuing horizon-$H$ intervals $[L_c^{(H)}, U_c^{(H)}]$ from two disjoint projected $\alpha$-space governors initialized with $\alpha_{k,0} \in [\alpha_{\min}, \alpha_{\max}]$: $(\alpha_{0,c}, \eta_0)$ active on healthy indices $\mathcal{T}_0 = \{c : s_c = 0\}$ querying $\mathcal{B}_{\mathrm{cl}}$, and $(\alpha_{1,c}, \eta_1)$ active on outage indices $\mathcal{T}_1 = \{c : s_c \neq 0\}$ querying $\mathcal{B}_{\mathrm{ww}}(\mathrm{bin}(\Delta_c))$, both clipped to $[\alpha_{\min}, \alpha_{\max}]$. On each settlement event $j \in \{1, \dots, |\mathcal{S}_k|\}$ updating regime $k \in \{0, 1\}$, define projection slack $\xi_{k,j} = \alpha_{k,\mathrm{after}}^{(j)} - \big(\alpha_{k,\mathrm{before}}^{(j)} + \eta_k(\alpha - \mathrm{err}_{t_j}^{(H)})\big)$, and write daily slack $\Xi_{k,c} = \sum_{j \in \mathcal{U}_{k,c}} |\xi_{k,j}|$ over updates occurring on calendar day $c$. If early upper-exceedance triggers on $\mathcal{T}_0$ (firing whenever partial observable sum $p_{t,\ell} = \sum_{u=0}^6 \sum_{d=0}^{\min(u+\ell,H)} Y_{t-u,d} > U_t^{(H)}$ for $\ell \in \{1,\dots,H-1\}$) are enabled only when arrivals are non-negative ($Y_{t,d} \ge 0$, guaranteeing $p_{t,\ell} \le S_t^{(H)}$), and every settled issuance matures within $H$ days, then for each regime $k \in \{0, 1\}$ with $|\mathcal{T}_k| \ge 1$:
+\begin{equation}
+  \left|\frac{1}{|\mathcal{T}_k|} \sum_{c \in \mathcal{T}_k} \big(\mathrm{err}_c^{(H)} - \alpha\big)\right|
+  \le \frac{\alpha_{\max} - \alpha_{\min}}{\eta_k |\mathcal{T}_k|}
+  + \frac{\min(H, |\mathcal{T}_k|)}{|\mathcal{T}_k|}
+  + \frac{1}{\eta_k |\mathcal{T}_k|} \sum_{c=1}^{T} \Xi_{k, c},
+  \label{eq:dual-bound}
+\end{equation}
+and the pooled miscoverage error over $[1, T]$ is at most $\frac{1}{T}\sum_{k=0}^1 \big(\frac{\alpha_{\max}-\alpha_{\min}}{\eta_k} + \min(H, |\mathcal{T}_k|) + \frac{1}{\eta_k}\sum_{c=1}^T \Xi_{k,c}\big)$.
 \end{theorem}
+\begin{remark}
+Unlike classical unclipped ACI bounds~\cite{gibbs2021adaptive} (which require immediate $H=0$ feedback and unbounded $\alpha_t \in [-\eta, 1+\eta]$ returning $\pm\infty$ quantiles), Eq.~\eqref{eq:dual-bound} accounts explicitly for delayed $H$-day maturation, finite clipping $[\alpha_{\min}, \alpha_{\max}]$ via observable daily slack $\Xi_{k,c}$, and regime disjointness (zero $M_T$ penalty because every healthy index settles on $\alpha_{0}$ regardless of subsequent regime at $c = t + H$). Controlling pooled outage error across $\mathcal{T}_1$ guarantees marginal outage calibration across $\bigcup_b \mathcal{B}_{\mathrm{ww}}(b)$ rather than separate bin-conditional guarantees.
+\end{remark}
 
-\subsection{Heterogeneous-Lag Synergy Criterion in Multi-Source CUSUM}\label{sec:th-cusum}
+\subsection{Shrinkage Elasticity Criterion Across Heterogeneous-Lag Pathogens}\label{sec:th-cusum}
 
-\begin{proposition}[When wastewater accelerates vs.\ degrades sequential resurgence detection]\label{prop:cusum-lag}
-Suppose standardized clinical and wastewater increments evolve under onset shift with lead difference $\ell = t_{\mathrm{cl}}^{\mathrm{rise}} - t_{\mathrm{ww}}^{\mathrm{rise}}$ ($\ell > 0$ indicates wastewater leads clinical) and post-onset SNR $(\mu_{\mathrm{ww}}, \mu_{\mathrm{cl}})$ over inter-epidemic noise variance normalized to $1$. Under classical Page/Lorden CUSUM asymptotics~\cite{page1954continuous,lorden1971procedures,tartakovsky2014sequential}:
+\begin{proposition}[MSE dominance of causal shrinkage wastewater bridging]\label{prop:cusum-lag}
+Let true $d$-week clinical log-change $\Delta_d Y = \beta^\star \ln(10)\Delta_d w + \varepsilon$ over outage horizon $d$ satisfy $\mathbb{E}[\Delta_d w] = 0$, $\mathrm{Var}(\ln(10)\Delta_d w) = \sigma_w^2 > 0$, $\mathbb{E}[\varepsilon \mid \Delta_d w] = 0$, and $\mathrm{Var}(\varepsilon) = \sigma_\varepsilon^2$, with fixed elasticity estimator $\hat{\beta}$. Conditional on pre-outage healthy anchor accuracy:
 \begin{enumerate}[leftmargin=1.4em]
-  \item Fixed-weight fusion $z_c^{(w)} = \big((1-w)z_{\mathrm{cl},c} + w z_{\mathrm{ww},c}\big)/\sqrt{(1-w)^2 + w^2 + 2w(1-w)\rho}$ improves asymptotic Kullback--Leibler detection slope over clinical-only detection on $[t_{\mathrm{ww}}^{\mathrm{rise}}, t_{\mathrm{cl}}^{\mathrm{rise}})$ whenever $\ell > 0$ and $\mu_{\mathrm{ww}} > 0$.
-  \item Conversely, when clinical sentinel visits lead aggregate wastewater ($\ell < 0$, e.g., pediatric \texttt{RSV} consultations) or background wastewater SNR is low ($\mu_{\mathrm{ww}} / \sigma_{\mathrm{ww}} < \rho_{\mathrm{eff}} \mu_{\mathrm{cl}} / \sigma_{\mathrm{cl}}$), naive equal weighting ($w=0.5$) dilutes post-onset drift and increases detection delay; causal lag-adaptive weighting $w_c \propto \mathbf{1}\{\hat{r}_{\mathrm{lead},c} \ge \hat{r}_{\mathrm{lag},c}\}$ avoids dilution asymptotically.
+  \item Fixed unit extrapolation ($\hat{\beta} = 1$) beats flat clinical carry-forward ($\hat{\beta} = 0$) in MSE if and only if $2\beta^\star > 1$, so small-state or trailing-wastewater channels with weak synchronous coupling ($\beta^\star < 1/2$, e.g., pediatric \texttt{RSV} consultations) suffer variance amplification under $\hat{\beta} = 1$.
+  \item With population-scaled ridge shrinkage $\hat{\beta}_\lambda = \beta^\star \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$ ($\lambda > 0$, corresponding to empirical ridge penalty $\lambda_\beta / (n(\ln 10)^2)$ for finite-sample variance reduction over unshrunk OLS), asymptotic out-of-sample MSE dominates flat carry-forward across all $\beta^\star > 0$ and $\lambda > 0$ (since $2 > \frac{\sigma_w^2}{\sigma_w^2 + \lambda}$) and strictly reduces outage excess error whenever $\beta^\star \sigma_w^2 > 0$.
 \end{enumerate}
 \end{proposition}
